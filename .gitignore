@@ -1,0 +1,29 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Backups and database dumps
+backups/
+*.dump
+*.dump.*
+*.bak
+
+# Security and private certificates
+certs/
+*.pem
+*.key
+*.cert
+*.crt
+
+# AI Studio / Assistant local caches
+.aistudio/
+.gemini/
+brain/
+
+# Local scratch / notes
+not copied.txt
