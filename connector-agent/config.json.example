@@ -1,0 +1,39 @@
+{
+  "serverUrl": "http://localhost:3000",
+  "apiKey": "zk_sec_REPLACE_WITH_KEY_GENERATED_IN_HRMS_ADMIN",
+  "syncIntervalMinutes": 30,
+  "heartbeatIntervalMinutes": 5,
+  "localBufferFile": "./punch_buffer.json",
+  "logLevel": "INFO",
+  "v2011Sync": {
+    "enabled": true,
+    "attLogFilePath": "C:\\Program Files (x86)\\ZKTeco\\Fingerprint Attendance System V2011\\AttLog.dat",
+    "exportWatchDir": "C:\\ZKTeco\\Exports"
+  },
+  "devices": [
+    {
+      "deviceCode": "ZK-LOC3-01",
+      "deviceName": "Main Entrance MB460",
+      "deviceIp": "192.168.1.201",
+      "port": 4370,
+      "model": "MB460/ID",
+      "commPassword": "0"
+    },
+    {
+      "deviceCode": "ZK-LOC3-02",
+      "deviceName": "Floor 1 CL4000A",
+      "deviceIp": "192.168.1.202",
+      "port": 4370,
+      "model": "CL4000A",
+      "commPassword": "0"
+    },
+    {
+      "deviceCode": "ZK-LOC3-03",
+      "deviceName": "Security Post CL2010A",
+      "deviceIp": "192.168.1.203",
+      "port": 4370,
+      "model": "CL2010A",
+      "commPassword": "0"
+    }
+  ]
+}

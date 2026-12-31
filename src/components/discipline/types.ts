@@ -1,0 +1,15 @@
+export type DisciplineSubView =
+  | 'dashboard'
+  | 'cases'
+  | 'violations'
+  | 'notices'
+  | 'responses'
+  | 'investigations'
+  | 'hearings'
+  | 'decisions'
+  | 'warnings'
+  | 'penalties'
+  | 'appeals'
+  | 'history'
+  | 'reports'
+  | 'settings';

@@ -1,0 +1,6 @@
+{
+  "name": "Enterprise HRMS - Core Foundation & Administration",
+  "description": "Scalable enterprise Human Resource Management System with multi-company organizational administration, PostgreSQL schema, RBAC, and approval engine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

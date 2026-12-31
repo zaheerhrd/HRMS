@@ -1,0 +1,1007 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    @apply antialiased text-slate-800 bg-slate-50 selection:bg-indigo-500 selection:text-white font-sans;
+  }
+
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+}
+
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.12);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.6);
+}
+
+.custom-scrollbar::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.3) transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.3);
+  border-radius: 9999px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Global Progress Bar, Shimmer, & Revolving Dot-in-Circle Spinner */
+@keyframes hrms-progress-slide {
+  0% {
+    transform: translateX(-110%);
+  }
+  50% {
+    transform: translateX(90%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes hrms-shimmer-move {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes hrms-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.hrms-progress-indeterminate {
+  animation: hrms-progress-slide 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.hrms-bar-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.35) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  background-size: 200% 100%;
+  animation: hrms-shimmer-move 1.8s linear infinite;
+}
+
+/* Crisp circular track with a bright revolving dot on the rim */
+.hrms-orbit-spinner {
+  position: relative;
+  display: inline-block;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 28%, transparent);
+  animation: hrms-orbit-spin 0.85s linear infinite;
+}
+
+.hrms-orbit-spinner::after {
+  content: '';
+  position: absolute;
+  top: -2.5px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  transform: translateX(-50%);
+  box-shadow: 0 0 6px currentColor;
+}
+
+/* Automatic visual feedback & double-click lock on any button running an API mutation */
+button[data-hrms-busy='true'],
+input[type='submit'][data-hrms-busy='true'],
+[role='button'][data-hrms-busy='true'] {
+  pointer-events: none !important;
+  cursor: progress !important;
+  opacity: 0.92 !important;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35) !important;
+}
+
+button[data-hrms-busy='true']:not(:has(.animate-spin)):not(:has(.hrms-no-auto-spinner))::after,
+[role='button'][data-hrms-busy='true']:not(:has(.animate-spin)):not(:has(.hrms-no-auto-spinner))::after {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 6px;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  vertical-align: middle;
+  flex-shrink: 0;
+  animation: hrms-orbit-spin 0.75s linear infinite;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Collapse every element that is not the slip, inside the slip, or an ancestor of the slip */
+  body:has(#official-salary-slip-sheet)
+    *:not(#official-salary-slip-sheet):not(#official-salary-slip-sheet *):not(:has(#official-salary-slip-sheet)) {
+    display: none !important;
+  }
+
+  /* Reset layout, scroll clipping, and transforms on all ancestors wrapping the slip */
+  body:has(#official-salary-slip-sheet) :has(#official-salary-slip-sheet) {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    background: transparent !important;
+  }
+
+  #official-salary-slip-sheet {
+    position: static !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 20px 24px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  @page eobi-landscape {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
+  body:has(#crystal-monthly-eobi-print-sheet)
+    *:not(#crystal-monthly-eobi-print-sheet):not(#crystal-monthly-eobi-print-sheet *):not(:has(#crystal-monthly-eobi-print-sheet)) {
+    display: none !important;
+  }
+
+  body:has(#crystal-monthly-eobi-print-sheet) :has(#crystal-monthly-eobi-print-sheet) {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    background: transparent !important;
+  }
+
+  #crystal-monthly-eobi-print-sheet {
+    page: eobi-landscape;
+    position: static !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  #crystal-monthly-eobi-print-sheet table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 7pt !important;
+    line-height: 1.2 !important;
+  }
+
+  #crystal-monthly-eobi-print-sheet thead {
+    display: table-header-group;
+  }
+
+  #crystal-monthly-eobi-print-sheet th {
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    padding: 4px 3px !important;
+    font-size: 6.75pt !important;
+    line-height: 1.15 !important;
+  }
+
+  #crystal-monthly-eobi-print-sheet td {
+    padding: 3px 3.5px !important;
+    font-size: 6.75pt !important;
+  }
+
+  #crystal-monthly-eobi-print-sheet tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  @page annual-salary-landscape {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
+  body:has(#crystal-employee-annual-salary-print-sheet)
+    *:not(#crystal-employee-annual-salary-print-sheet):not(#crystal-employee-annual-salary-print-sheet *):not(:has(#crystal-employee-annual-salary-print-sheet)) {
+    display: none !important;
+  }
+
+  body:has(#crystal-employee-annual-salary-print-sheet) :has(#crystal-employee-annual-salary-print-sheet) {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    background: transparent !important;
+  }
+
+  #crystal-employee-annual-salary-print-sheet {
+    page: annual-salary-landscape;
+    position: static !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  #crystal-employee-annual-salary-print-sheet table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 7.5pt !important;
+    line-height: 1.2 !important;
+  }
+
+  #crystal-employee-annual-salary-print-sheet thead {
+    display: table-header-group;
+  }
+
+  #crystal-employee-annual-salary-print-sheet th,
+  #crystal-employee-annual-salary-print-sheet td {
+    padding: 3.5px 4px !important;
+    font-size: 7.5pt !important;
+    border-color: #111827 !important;
+  }
+
+  #crystal-employee-annual-salary-print-sheet tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  @page hr-letter-portrait {
+    size: A4 portrait;
+    margin: 12mm 12mm 14mm 12mm;
+  }
+
+  body:has(#crystal-hr-letter-print-sheet)
+    *:not(#crystal-hr-letter-print-sheet):not(#crystal-hr-letter-print-sheet *):not(:has(#crystal-hr-letter-print-sheet)) {
+    display: none !important;
+  }
+
+  body:has(#crystal-hr-letter-print-sheet) :has(#crystal-hr-letter-print-sheet) {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    background: transparent !important;
+  }
+
+  #crystal-hr-letter-print-sheet {
+    page: hr-letter-portrait;
+    position: static !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  #crystal-hr-letter-print-sheet article {
+    padding: 0 !important;
+  }
+
+  #crystal-hr-letter-print-sheet .pdf-page-break-before {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+
+  #crystal-hr-letter-print-sheet .pdf-avoid-break,
+  #crystal-hr-letter-print-sheet tr,
+  #crystal-hr-letter-print-sheet p,
+  #crystal-hr-letter-print-sheet li,
+  #crystal-hr-letter-print-sheet header,
+  #crystal-hr-letter-print-sheet footer {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #crystal-hr-letter-print-sheet h1,
+  #crystal-hr-letter-print-sheet h2,
+  #crystal-hr-letter-print-sheet h3,
+  #crystal-hr-letter-print-sheet h4,
+  #crystal-hr-letter-print-sheet .pdf-heading {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  #crystal-hr-letter-print-sheet thead {
+    display: table-header-group;
+  }
+
+  @page pessi-landscape {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
+  body:has(#crystal-monthly-pessi-print-sheet)
+    *:not(#crystal-monthly-pessi-print-sheet):not(#crystal-monthly-pessi-print-sheet *):not(:has(#crystal-monthly-pessi-print-sheet)) {
+    display: none !important;
+  }
+
+  body:has(#crystal-monthly-pessi-print-sheet) :has(#crystal-monthly-pessi-print-sheet) {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    background: transparent !important;
+  }
+
+  #crystal-monthly-pessi-print-sheet {
+    page: pessi-landscape;
+    position: static !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  #crystal-monthly-pessi-print-sheet table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 6.5pt !important;
+    line-height: 1.2 !important;
+  }
+
+  #crystal-monthly-pessi-print-sheet thead {
+    display: table-header-group;
+  }
+
+  #crystal-monthly-pessi-print-sheet th {
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    padding: 4px 2.5px !important;
+    font-size: 6.25pt !important;
+    line-height: 1.2 !important;
+  }
+
+  #crystal-monthly-pessi-print-sheet td {
+    padding: 3px 3px !important;
+    font-size: 6.5pt !important;
+  }
+
+  #crystal-monthly-pessi-print-sheet tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  @page eobi-pessi-history-landscape {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
+  body:has(#crystal-eobi-pessi-history-print-sheet)
+    *:not(#crystal-eobi-pessi-history-print-sheet):not(#crystal-eobi-pessi-history-print-sheet *):not(:has(#crystal-eobi-pessi-history-print-sheet)) {
+    display: none !important;
+  }
+
+  body:has(#crystal-eobi-pessi-history-print-sheet) :has(#crystal-eobi-pessi-history-print-sheet) {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    background: transparent !important;
+  }
+
+  #crystal-eobi-pessi-history-print-sheet {
+    page: eobi-pessi-history-landscape;
+    position: static !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  #crystal-eobi-pessi-history-print-sheet table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 6.5pt !important;
+    line-height: 1.2 !important;
+  }
+
+  #crystal-eobi-pessi-history-print-sheet thead {
+    display: table-header-group;
+  }
+
+  #crystal-eobi-pessi-history-print-sheet th {
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    padding: 4px 2.5px !important;
+    font-size: 6.25pt !important;
+    line-height: 1.2 !important;
+  }
+
+  #crystal-eobi-pessi-history-print-sheet td {
+    padding: 2.5px 3px !important;
+    font-size: 6.25pt !important;
+  }
+
+  #crystal-eobi-pessi-history-print-sheet tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  @page new-joiners-landscape {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
+  body:has(#crystal-new-joiners-print-sheet)
+    *:not(#crystal-new-joiners-print-sheet):not(#crystal-new-joiners-print-sheet *):not(:has(#crystal-new-joiners-print-sheet)) {
+    display: none !important;
+  }
+
+  body:has(#crystal-new-joiners-print-sheet) :has(#crystal-new-joiners-print-sheet) {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    background: transparent !important;
+  }
+
+  #crystal-new-joiners-print-sheet {
+    page: new-joiners-landscape;
+    position: static !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  #crystal-new-joiners-print-sheet table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 6pt !important;
+    line-height: 1.2 !important;
+  }
+
+  #crystal-new-joiners-print-sheet thead {
+    display: table-header-group;
+  }
+
+  #crystal-new-joiners-print-sheet th {
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    padding: 3.5px 2px !important;
+    font-size: 6pt !important;
+    line-height: 1.15 !important;
+  }
+
+  #crystal-new-joiners-print-sheet td {
+    padding: 2.5px 2.5px !important;
+    font-size: 6pt !important;
+  }
+
+  #crystal-new-joiners-print-sheet tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* ---- Monthly Salary Summary & Report (HR-MSS-01 / HR-MSR-01) ---- */
+  @page salary-summary-landscape {
+    size: A4 landscape;
+    margin: 7mm;
+  }
+
+  body:has(#crystal-monthly-salary-summary-print-sheet)
+    *:not(#crystal-monthly-salary-summary-print-sheet):not(#crystal-monthly-salary-summary-print-sheet *):not(:has(#crystal-monthly-salary-summary-print-sheet)) {
+    display: none !important;
+  }
+
+  body:has(#crystal-monthly-salary-summary-print-sheet) :has(#crystal-monthly-salary-summary-print-sheet) {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  #crystal-monthly-salary-summary-print-sheet {
+    page: salary-summary-landscape;
+    position: static !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  #crystal-monthly-salary-summary-print-sheet table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 6pt !important;
+    line-height: 1.15 !important;
+  }
+
+  #crystal-monthly-salary-summary-print-sheet thead { display: table-header-group; }
+  #crystal-monthly-salary-summary-print-sheet th,
+  #crystal-monthly-salary-summary-print-sheet td {
+    padding: 2.5px 2px !important;
+    font-size: 5.75pt !important;
+    white-space: normal !important;
+  }
+  #crystal-monthly-salary-summary-print-sheet tr { break-inside: avoid; page-break-inside: avoid; }
+
+  /* ---- Salary Structure Report (HR-SSR-01) ---- */
+  @page salary-structure-landscape {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
+  body:has(#crystal-salary-structure-print-sheet)
+    *:not(#crystal-salary-structure-print-sheet):not(#crystal-salary-structure-print-sheet *):not(:has(#crystal-salary-structure-print-sheet)) {
+    display: none !important;
+  }
+
+  body:has(#crystal-salary-structure-print-sheet) :has(#crystal-salary-structure-print-sheet) {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  #crystal-salary-structure-print-sheet {
+    page: salary-structure-landscape;
+    position: static !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  #crystal-salary-structure-print-sheet table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 6.25pt !important;
+  }
+  #crystal-salary-structure-print-sheet thead { display: table-header-group; }
+  #crystal-salary-structure-print-sheet th,
+  #crystal-salary-structure-print-sheet td { padding: 3px 2px !important; font-size: 6pt !important; }
+  #crystal-salary-structure-print-sheet tr { break-inside: avoid; page-break-inside: avoid; }
+
+  /* ---- Monthly Fuel Allowance Report (HR-FAR-01) ---- */
+  @page fuel-allowance-landscape {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
+  body:has(#crystal-fuel-allowance-print-sheet)
+    *:not(#crystal-fuel-allowance-print-sheet):not(#crystal-fuel-allowance-print-sheet *):not(:has(#crystal-fuel-allowance-print-sheet)) {
+    display: none !important;
+  }
+
+  body:has(#crystal-fuel-allowance-print-sheet) :has(#crystal-fuel-allowance-print-sheet) {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  #crystal-fuel-allowance-print-sheet {
+    page: fuel-allowance-landscape;
+    position: static !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  #crystal-fuel-allowance-print-sheet table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 6.5pt !important;
+  }
+  #crystal-fuel-allowance-print-sheet thead { display: table-header-group; }
+  #crystal-fuel-allowance-print-sheet th,
+  #crystal-fuel-allowance-print-sheet td { padding: 3px 2.5px !important; font-size: 6.25pt !important; }
+  #crystal-fuel-allowance-print-sheet tr { break-inside: avoid; page-break-inside: avoid; }
+
+  /* ---- Annual Salary Certificate (HR-ASC-01 — A4 Portrait) ---- */
+  @page annual-salary-certificate-portrait {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body:has(#crystal-annual-salary-certificate-print-sheet)
+    *:not(#crystal-annual-salary-certificate-print-sheet):not(#crystal-annual-salary-certificate-print-sheet *):not(:has(#crystal-annual-salary-certificate-print-sheet)) {
+    display: none !important;
+  }
+
+  body:has(#crystal-annual-salary-certificate-print-sheet) :has(#crystal-annual-salary-certificate-print-sheet) {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  #crystal-annual-salary-certificate-print-sheet {
+    page: annual-salary-certificate-portrait;
+    position: static !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  #crystal-annual-salary-certificate-print-sheet tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* ---- CNIC Expiry / Blood Group / Attendance Statement & Exceptions (A4 Landscape) ---- */
+  @page hr-landscape-report {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
+  body:has(#crystal-cnic-expiry-print-sheet)
+    *:not(#crystal-cnic-expiry-print-sheet):not(#crystal-cnic-expiry-print-sheet *):not(:has(#crystal-cnic-expiry-print-sheet)),
+  body:has(#crystal-blood-group-print-sheet)
+    *:not(#crystal-blood-group-print-sheet):not(#crystal-blood-group-print-sheet *):not(:has(#crystal-blood-group-print-sheet)),
+  body:has(#crystal-employee-attendance-statement-print-sheet)
+    *:not(#crystal-employee-attendance-statement-print-sheet):not(#crystal-employee-attendance-statement-print-sheet *):not(:has(#crystal-employee-attendance-statement-print-sheet)),
+  body:has(#crystal-attendance-exception-print-sheet)
+    *:not(#crystal-attendance-exception-print-sheet):not(#crystal-attendance-exception-print-sheet *):not(:has(#crystal-attendance-exception-print-sheet)),
+  body:has(#crystal-machine-sync-print-sheet)
+    *:not(#crystal-machine-sync-print-sheet):not(#crystal-machine-sync-print-sheet *):not(:has(#crystal-machine-sync-print-sheet)),
+  body:has(#crystal-shift-change-print-sheet)
+    *:not(#crystal-shift-change-print-sheet):not(#crystal-shift-change-print-sheet *):not(:has(#crystal-shift-change-print-sheet)),
+  body:has(#crystal-shift-assignment-print-sheet)
+    *:not(#crystal-shift-assignment-print-sheet):not(#crystal-shift-assignment-print-sheet *):not(:has(#crystal-shift-assignment-print-sheet)),
+  body:has(#crystal-half-day-leave-print-sheet)
+    *:not(#crystal-half-day-leave-print-sheet):not(#crystal-half-day-leave-print-sheet *):not(:has(#crystal-half-day-leave-print-sheet)),
+  body:has(#crystal-consecutive-leave-print-sheet)
+    *:not(#crystal-consecutive-leave-print-sheet):not(#crystal-consecutive-leave-print-sheet *):not(:has(#crystal-consecutive-leave-print-sheet)),
+  body:has(#crystal-leave-calendar-print-sheet)
+    *:not(#crystal-leave-calendar-print-sheet):not(#crystal-leave-calendar-print-sheet *):not(:has(#crystal-leave-calendar-print-sheet)),
+  body:has(#crystal-allowances-register-print-sheet)
+    *:not(#crystal-allowances-register-print-sheet):not(#crystal-allowances-register-print-sheet *):not(:has(#crystal-allowances-register-print-sheet)),
+  body:has(#crystal-deduction-register-print-sheet)
+    *:not(#crystal-deduction-register-print-sheet):not(#crystal-deduction-register-print-sheet *):not(:has(#crystal-deduction-register-print-sheet)) {
+    display: none !important;
+  }
+
+  body:has(#crystal-cnic-expiry-print-sheet) :has(#crystal-cnic-expiry-print-sheet),
+  body:has(#crystal-blood-group-print-sheet) :has(#crystal-blood-group-print-sheet),
+  body:has(#crystal-employee-attendance-statement-print-sheet) :has(#crystal-employee-attendance-statement-print-sheet),
+  body:has(#crystal-attendance-exception-print-sheet) :has(#crystal-attendance-exception-print-sheet),
+  body:has(#crystal-machine-sync-print-sheet) :has(#crystal-machine-sync-print-sheet),
+  body:has(#crystal-shift-change-print-sheet) :has(#crystal-shift-change-print-sheet),
+  body:has(#crystal-shift-assignment-print-sheet) :has(#crystal-shift-assignment-print-sheet),
+  body:has(#crystal-half-day-leave-print-sheet) :has(#crystal-half-day-leave-print-sheet),
+  body:has(#crystal-consecutive-leave-print-sheet) :has(#crystal-consecutive-leave-print-sheet),
+  body:has(#crystal-leave-calendar-print-sheet) :has(#crystal-leave-calendar-print-sheet),
+  body:has(#crystal-allowances-register-print-sheet) :has(#crystal-allowances-register-print-sheet),
+  body:has(#crystal-deduction-register-print-sheet) :has(#crystal-deduction-register-print-sheet) {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  #crystal-cnic-expiry-print-sheet,
+  #crystal-blood-group-print-sheet,
+  #crystal-employee-attendance-statement-print-sheet,
+  #crystal-attendance-exception-print-sheet,
+  #crystal-machine-sync-print-sheet,
+  #crystal-shift-change-print-sheet,
+  #crystal-shift-assignment-print-sheet,
+  #crystal-half-day-leave-print-sheet,
+  #crystal-consecutive-leave-print-sheet,
+  #crystal-leave-calendar-print-sheet,
+  #crystal-allowances-register-print-sheet,
+  #crystal-deduction-register-print-sheet {
+    page: hr-landscape-report;
+    position: static !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  #crystal-cnic-expiry-print-sheet thead,
+  #crystal-blood-group-print-sheet thead,
+  #crystal-employee-attendance-statement-print-sheet thead,
+  #crystal-attendance-exception-print-sheet thead,
+  #crystal-machine-sync-print-sheet thead,
+  #crystal-shift-change-print-sheet thead,
+  #crystal-shift-assignment-print-sheet thead,
+  #crystal-half-day-leave-print-sheet thead,
+  #crystal-consecutive-leave-print-sheet thead,
+  #crystal-leave-calendar-print-sheet thead,
+  #crystal-allowances-register-print-sheet thead,
+  #crystal-deduction-register-print-sheet thead {
+    display: table-header-group;
+  }
+
+  #crystal-machine-sync-print-sheet tfoot,
+  #crystal-shift-change-print-sheet tfoot,
+  #crystal-shift-assignment-print-sheet tfoot,
+  #crystal-half-day-leave-print-sheet tfoot,
+  #crystal-consecutive-leave-print-sheet tfoot,
+  #crystal-leave-calendar-print-sheet tfoot,
+  #crystal-allowances-register-print-sheet tfoot,
+  #crystal-deduction-register-print-sheet tfoot {
+    display: table-row-group;
+  }
+
+  #crystal-cnic-expiry-print-sheet tr,
+  #crystal-blood-group-print-sheet tr,
+  #crystal-employee-attendance-statement-print-sheet tr,
+  #crystal-attendance-exception-print-sheet tr,
+  #crystal-machine-sync-print-sheet tr,
+  #crystal-shift-change-print-sheet tr,
+  #crystal-shift-assignment-print-sheet tr,
+  #crystal-half-day-leave-print-sheet tr,
+  #crystal-consecutive-leave-print-sheet tr,
+  #crystal-leave-calendar-print-sheet tr,
+  #crystal-allowances-register-print-sheet tr,
+  #crystal-deduction-register-print-sheet tr,
+  #crystal-machine-sync-print-sheet .pdf-avoid-break,
+  #crystal-shift-change-print-sheet .pdf-avoid-break,
+  #crystal-shift-assignment-print-sheet .pdf-avoid-break,
+  #crystal-half-day-leave-print-sheet .pdf-avoid-break,
+  #crystal-consecutive-leave-print-sheet .pdf-avoid-break,
+  #crystal-leave-calendar-print-sheet .pdf-avoid-break,
+  #crystal-allowances-register-print-sheet .pdf-avoid-break,
+  #crystal-deduction-register-print-sheet .pdf-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "zkteco-site-connector",
+  "version": "1.0.0",
+  "description": "Standalone Site Attendance Connector for ZKTeco Biometric Devices (CL2010A, CL4000A, MB460/ID and V2011)",
+  "main": "agent.js",
+  "scripts": {
+    "start": "node agent.js"
+  },
+  "keywords": ["zkteco", "biometric", "attendance", "hrms", "edge-connector"],
+  "author": "Enterprise HRMS",
+  "license": "ISC"
+}
