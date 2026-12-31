@@ -35,7 +35,7 @@ import {
   weeklyOffSwaps,
 } from '../db/schema.ts';
 import { logAudit } from '../middleware/audit.ts';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import {
   processEmployeeDailyAttendance,
   runBatchAttendanceProcessing,
@@ -2967,6 +2967,25 @@ attendanceRouter.post('/regularizations', async (req: AuthRequest, res) => {
     if (existingApprovedRegLeave && !existingApprovedRegLeave.app.isHalfDay) {
       return res.status(400).json({
         error: `Cannot regularize attendance: Employee has an approved leave marked on ${attendanceDate}. As per standard HR rules, leave and attendance are mutually exclusive. Leave must be cancelled first if attendance is to be regularized.`,
+      });
+    }
+
+    // Prevent duplicate pending regularizations for the same employee & date
+    const [existingPendingReg] = await db
+      .select({ id: attendanceRegularizations.id, status: attendanceRegularizations.status })
+      .from(attendanceRegularizations)
+      .where(
+        and(
+          eq(attendanceRegularizations.employeeId, employeeId),
+          eq(attendanceRegularizations.attendanceDate, attendanceDate),
+          inArray(attendanceRegularizations.status, ['SUBMITTED', 'PENDING'])
+        )
+      )
+      .limit(1);
+
+    if (existingPendingReg) {
+      return res.status(409).json({
+        error: `A regularization request for ${emp.fullName} on ${attendanceDate} is already pending approval in the Approval Queue.`,
       });
     }
 

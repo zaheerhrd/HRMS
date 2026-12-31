@@ -1,7 +1,7 @@
 import {
   FISCAL_MONTH_SLOTS,
-  FiscalMonthKey,
-  FiscalMonthSlot,
+  type FiscalMonthKey,
+  type FiscalMonthSlot,
   buildFiscalYearMonthMap,
 } from './yearlyTaxReportHelper.ts';
 

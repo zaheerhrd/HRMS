@@ -97,8 +97,11 @@ export const createPool = () => {
     if (process.env.DATABASE_URL) {
       global._postgresPool = new Pool({
         connectionString: process.env.DATABASE_URL,
-        max: 10,
-        connectionTimeoutMillis: 15000,
+        max: 15,
+        idleTimeoutMillis: 20000,
+        connectionTimeoutMillis: 20000,
+        keepAlive: true,
+        keepAliveInitialDelayMillis: 10000,
       });
     } else {
       const host = process.env.SQL_HOST || process.env.PGHOST || process.env.DB_HOST || 'localhost';
@@ -113,14 +116,17 @@ export const createPool = () => {
         user,
         password,
         database,
-        max: 10,
-        connectionTimeoutMillis: 15000,
+        max: 15,
+        idleTimeoutMillis: 20000,
+        connectionTimeoutMillis: 20000,
+        keepAlive: true,
+        keepAliveInitialDelayMillis: 10000,
       });
     }
 
     // Prevent unhandled pool-level errors from crashing the application
     global._postgresPool.on('error', (err) => {
-      console.error('Unexpected error on idle SQL pool client:', err);
+      console.warn('[Database Pool] Idle client disconnected (will reconnect on next query):', err?.message || err);
     });
   }
   return global._postgresPool;

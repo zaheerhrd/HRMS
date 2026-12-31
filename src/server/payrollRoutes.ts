@@ -62,7 +62,7 @@ import {
   users,
 } from '../db/schema.ts';
 import { logAudit } from '../middleware/audit.ts';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { sanitizeUuid, sanitizeString, sanitizeDate } from './utils/sanitize.ts';
 import { deduplicateSalarySlips } from '../utils/salarySlipDedup.ts';
 import {
@@ -4047,7 +4047,12 @@ payrollRouter.get('/salary-slips-report', async (req: AuthRequest, res) => {
         .where(
           and(
             targetCompId ? eq(employees.companyId, targetCompId) : sql`TRUE`,
-            eq(employees.status, 'ACTIVE'),
+            targetPeriod?.startDate
+              ? or(
+                  and(eq(employees.status, 'ACTIVE'), isNull(employees.lastWorkingDate)),
+                  gte(employees.lastWorkingDate, targetPeriod.startDate)
+                )
+              : eq(employees.status, 'ACTIVE'),
             targetPeriod?.endDate ? lte(employees.joiningDate, targetPeriod.endDate) : sql`TRUE`,
             departmentId && departmentId !== 'ALL' ? eq(employees.departmentId, departmentId) : sql`TRUE`
           )

@@ -55,6 +55,7 @@ export const ServiceCertificatesView: React.FC = () => {
           <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
             <tr>
               <th className="py-3 px-4">Certificate #</th>
+              <th className="py-3 px-4">Employee</th>
               <th className="py-3 px-4">Format</th>
               <th className="py-3 px-4">Issue Date</th>
               <th className="py-3 px-4">Verified Service Period</th>
@@ -65,22 +66,33 @@ export const ServiceCertificatesView: React.FC = () => {
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-slate-400">
+                <td colSpan={7} className="py-12 text-center text-slate-400">
                   <Loader2 className="w-5 h-5 animate-spin mx-auto text-amber-600 mb-1" />
                   <span>Loading certificates...</span>
                 </td>
               </tr>
             ) : certificates.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-slate-400">
+                <td colSpan={7} className="py-12 text-center text-slate-400">
                   No service certificates recorded yet. Open a separation case to generate certificates.
                 </td>
               </tr>
             ) : (
-              certificates.map((c) => (
+              certificates.map((c) => {
+                const joiningDate = c.dateOfJoining || c.verifiedJoiningDate;
+                const leavingDate = c.dateOfLeaving || c.verifiedLastWorkingDate;
+                return (
                 <tr key={c.id} className="hover:bg-slate-50/80 transition-colors">
                   <td className="py-3 px-4 font-mono font-bold text-slate-900">
                     {c.certificateNumber}
+                  </td>
+                  <td className="py-3 px-4">
+                    <div className="font-semibold text-slate-900">{c.employeeName || '—'}</div>
+                    {(c.employeeCode || c.caseNumber) && (
+                      <div className="text-[10px] text-slate-500 font-mono">
+                        {[c.employeeCode, c.caseNumber].filter(Boolean).join(' • ')}
+                      </div>
+                    )}
                   </td>
                   <td className="py-3 px-4">
                     <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900">
@@ -89,7 +101,7 @@ export const ServiceCertificatesView: React.FC = () => {
                   </td>
                   <td className="py-3 px-4 text-slate-700">{formatDate(c.issueDate)}</td>
                   <td className="py-3 px-4 text-slate-600">
-                    {formatDate(c.verifiedJoiningDate)} to {formatDate(c.verifiedLastWorkingDate)}
+                    {formatDate(joiningDate)} to {formatDate(leavingDate)}
                   </td>
                   <td className="py-3 px-4">
                     <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
@@ -107,7 +119,8 @@ export const ServiceCertificatesView: React.FC = () => {
                     </button>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>
@@ -134,10 +147,16 @@ export const ServiceCertificatesView: React.FC = () => {
                 TO WHOM IT MAY CONCERN
               </div>
               <p>
-                This is to certify that the employee was formally employed with our organization, performing duties as <strong>{selectedCert.designationHeld}</strong> within the <strong>{selectedCert.departmentName}</strong> department.
+                This is to certify that <strong>{selectedCert.employeeName || 'the employee'}</strong>
+                {selectedCert.employeeCode ? <> (Employee ID: <strong>{selectedCert.employeeCode}</strong>)</> : null}{' '}
+                was formally employed with <strong>{selectedCert.companyName || 'our organization'}</strong>, performing duties as{' '}
+                <strong>{selectedCert.designation || selectedCert.designationHeld || 'Officer'}</strong> within the{' '}
+                <strong>{selectedCert.department || selectedCert.departmentName || 'General'}</strong> department.
               </p>
               <p>
-                The verified service period commenced on <strong>{formatDate(selectedCert.verifiedJoiningDate)}</strong> and concluded on <strong>{formatDate(selectedCert.verifiedLastWorkingDate)}</strong> upon completion of contractual handover and separation protocols.
+                The verified service period commenced on{' '}
+                <strong>{formatDate(selectedCert.dateOfJoining || selectedCert.verifiedJoiningDate)}</strong> and concluded on{' '}
+                <strong>{formatDate(selectedCert.dateOfLeaving || selectedCert.verifiedLastWorkingDate)}</strong> upon completion of contractual handover and separation protocols.
               </p>
               <p>
                 <strong>Conduct & Appraisal Statement:</strong> {selectedCert.conductStatement || 'Satisfactory, dedicated, and professional during their tenure.'}
@@ -148,9 +167,15 @@ export const ServiceCertificatesView: React.FC = () => {
 
               <div className="pt-10 flex justify-between items-end text-xs">
                 <div>
-                  <div className="font-bold text-slate-900">{selectedCert.authorizedSignatoryName}</div>
-                  <div className="text-slate-500">{selectedCert.authorizedSignatoryDesignation}</div>
-                  <div className="text-[10px] text-slate-400">Human Resources Division</div>
+                  <div className="font-bold text-slate-900">
+                    {selectedCert.signatoryName || selectedCert.authorizedSignatoryName || 'Head of Human Resources'}
+                  </div>
+                  <div className="text-slate-500">
+                    {selectedCert.signatoryTitle || selectedCert.authorizedSignatoryDesignation || 'Human Resources'}
+                  </div>
+                  <div className="text-[10px] text-slate-400">
+                    {selectedCert.companyName || 'Human Resources Division'}
+                  </div>
                 </div>
                 <div className="text-right text-[10px] text-slate-400 font-mono">
                   Issued: {formatDate(selectedCert.issueDate)}

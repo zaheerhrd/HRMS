@@ -25,7 +25,7 @@ import {
   salaryRevisions,
   sections,
 } from '../db/schema.ts';
-import { AuthRequest } from './authMiddleware.ts';
+import type { AuthRequest } from '../middleware/auth.ts';
 import { sanitizeString, sanitizeUuid } from './utils/sanitize.ts';
 import {
   buildLetterRefNumber,

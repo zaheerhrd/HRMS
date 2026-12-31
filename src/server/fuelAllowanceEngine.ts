@@ -13,7 +13,7 @@ import {
   leaveApplicationDays,
   leaveTypes,
 } from '../db/schema.ts';
-import { eq, and, gt, inArray, lte, gte, or, sql, desc, isNull } from 'drizzle-orm';
+import { eq, and, gt, inArray, lt, lte, gte, or, sql, desc, isNull } from 'drizzle-orm';
 import {
   resolveEmployeeWeeklyOff,
   loadCompanyPeriodHolidayDates,
@@ -532,7 +532,7 @@ export async function calculatePeriodFuelAllowances(params: FuelCalculationParam
 
   if (!period) throw new Error('Payroll period not found');
 
-  // Purge any prior fuel calculation rows in this period for employees who joined after period.endDate
+  // Purge any prior fuel calculation rows in this period for employees who joined after period.endDate or exited before period.startDate
   if (!employeeId) {
     const futureJoinersInFuel = await db
       .select({ id: fuelCalculations.id })
@@ -541,7 +541,10 @@ export async function calculatePeriodFuelAllowances(params: FuelCalculationParam
       .where(
         and(
           eq(fuelCalculations.payrollPeriodId, payrollPeriodId),
-          gt(employees.joiningDate, period.endDate)
+          or(
+            gt(employees.joiningDate, period.endDate),
+            lt(employees.lastWorkingDate, period.startDate)
+          )
         )
       );
     if (futureJoinersInFuel.length > 0) {
@@ -562,7 +565,10 @@ export async function calculatePeriodFuelAllowances(params: FuelCalculationParam
       and(
         eq(fuelAllocations.companyId, companyId),
         eq(fuelAllocations.status, 'ACTIVE'),
-        or(eq(employees.status, 'ACTIVE'), gte(employees.lastWorkingDate, period.startDate)),
+        or(
+          and(eq(employees.status, 'ACTIVE'), isNull(employees.lastWorkingDate)),
+          gte(employees.lastWorkingDate, period.startDate)
+        ),
         lte(employees.joiningDate, period.endDate),
         employeeId ? eq(fuelAllocations.employeeId, employeeId) : sql`TRUE`,
         lte(fuelAllocations.effectiveFrom, period.endDate),

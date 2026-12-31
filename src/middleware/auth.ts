@@ -135,7 +135,19 @@ export const requireAuth = async (
   const isWhitelisted = isWhitelistedEndpoint(req);
 
   try {
-    const sessionData = await validateSessionFromRequest(req);
+    let sessionData;
+    try {
+      sessionData = await validateSessionFromRequest(req);
+    } catch (firstErr: any) {
+      const msg = String(firstErr?.message || '') + ' ' + String(firstErr?.cause?.message || '');
+      const isTransientConnErr =
+        /Connection terminated|ECONNRESET|ETIMEDOUT|connection timeout|Client has encountered a connection error/i.test(msg);
+      if (isTransientConnErr) {
+        sessionData = await validateSessionFromRequest(req);
+      } else {
+        throw firstErr;
+      }
+    }
     if (!sessionData) {
       if (isWhitelisted) {
         return next();

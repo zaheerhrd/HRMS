@@ -24,7 +24,7 @@ import {
   safetyInspections,
   workplaceHazards,
 } from '../db/schema.ts';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { logAudit } from '../middleware/audit.ts';
 import {
   toUuidOrNull,

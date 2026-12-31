@@ -17,14 +17,14 @@ import {
 } from '../../db/schema.ts';
 import { eq, inArray, and, gte, lte, or, sql } from 'drizzle-orm';
 import {
-  AvailabilityStatus,
-  EmployeeAvailabilityDay,
-  TeamMemberAvailabilityRow,
-  DailyCoverageSummary,
-  TeamAvailabilitySummary,
-  StaffingThresholdSettings,
-  TeamAvailabilityQueryFilters,
-  TeamAvailabilityResponse,
+  type AvailabilityStatus,
+  type EmployeeAvailabilityDay,
+  type TeamMemberAvailabilityRow,
+  type DailyCoverageSummary,
+  type TeamAvailabilitySummary,
+  type StaffingThresholdSettings,
+  type TeamAvailabilityQueryFilters,
+  type TeamAvailabilityResponse,
 } from '../../types/teamAvailability.ts';
 
 function parseWeeklyOffDays(raw: string | null | undefined): string[] {

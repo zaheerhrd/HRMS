@@ -1,7 +1,7 @@
-import { Router, Response } from 'express';
+import { Router, type Response } from 'express';
 import path from 'path';
 import fs from 'fs';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 
 export const attachmentRouter = Router();
 

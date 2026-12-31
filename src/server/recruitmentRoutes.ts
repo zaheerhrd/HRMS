@@ -46,7 +46,7 @@ import {
   systemSettings,
 } from '../db/schema.ts';
 import { logAudit } from '../middleware/audit.ts';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { recruitmentAssessmentRouter, candidatePortalRouter } from './recruitmentAssessmentRoutes.ts';
 import { computeWeightedCandidateComparison, round2 } from '../utils/assessmentScoring.ts';
 import {

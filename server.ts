@@ -149,16 +149,25 @@ async function startServer() {
   const apiApp = express();
   const frontendApp = express();
 
+  // Trust first reverse proxy so req.secure and client IP resolve accurately behind HTTPS proxies
+  app.set('trust proxy', 1);
+  apiApp.set('trust proxy', 1);
+
   // Disable weak ETags so Express never serves 304 Not Modified on dynamic responses
   app.set('etag', false);
   apiApp.set('etag', false);
   frontendApp.set('etag', false);
 
-  // Dev server must run on port 3000 (port 8080 is reserved for the reverse proxy)
+  // Dev server must run on port 3000 (port 8080 is reserved for the reverse proxy);
+  // in production Cloud Run, honor process.env.PORT when provided.
   const portArgIdx = process.argv.indexOf('--port');
   const portFromArg =
     portArgIdx !== -1 && process.argv[portArgIdx + 1] ? Number(process.argv[portArgIdx + 1]) : null;
-  const PORT = portFromArg || 3000;
+  const PORT =
+    portFromArg ||
+    (process.env.NODE_ENV === 'production' && process.env.PORT
+      ? Number(process.env.PORT)
+      : 3000);
 
   // Immediate health endpoint so container readiness probes pass instantly
   app.get('/api/health', (_req, res) => {

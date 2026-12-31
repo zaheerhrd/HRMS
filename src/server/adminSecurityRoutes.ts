@@ -26,7 +26,7 @@ import {
   auditLogs,
 } from '../db/schema.ts';
 import bcrypt from 'bcryptjs';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { logAudit } from '../middleware/audit.ts';
 import { sanitizeUuid, sanitizeString, sanitizeNumber, isValidUuid } from './utils/sanitize.ts';
 import { AdminSecurityService } from './services/adminSecurityService.ts';

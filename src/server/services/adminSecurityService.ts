@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import { db } from '../../db/index.ts';
 import {
-  BackupType,
+  type BackupType,
   buildBackupFileName,
   computeFileSha256,
   ensureBackupDirectory,

@@ -12,7 +12,7 @@ import {
 import { processEmployeeDailyAttendance } from '../attendanceEngine.ts';
 import { isAttendanceDateLocked } from './integratedPeriodClosingService.ts';
 import { ZkTcpClient } from '../zkteco/zkTcpClient.ts';
-import { ZkPunchRecord } from '../zkteco/zkTypes.ts';
+import { type ZkPunchRecord } from '../zkteco/zkTypes.ts';
 
 export interface IngestBatchOptions {
   companyId: string;

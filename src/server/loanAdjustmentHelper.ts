@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import {
   roundInstallmentCurrency,
   validateInstallmentScheduleInputs,
-} from '../utils/loanInstallmentPlan';
+} from '../utils/loanInstallmentPlan.ts';
 
 export type LoanAdjustmentRequestType =
   | 'INSTALLMENT_REVISION'

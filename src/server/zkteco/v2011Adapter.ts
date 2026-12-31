@@ -1,4 +1,4 @@
-import { ZkPunchRecord } from './zkTypes.ts';
+import { type ZkPunchRecord } from './zkTypes.ts';
 
 /**
  * Adapter for parsing logs exported by ZKTeco Fingerprint Attendance System V2011 (4.8.0 Build 157)

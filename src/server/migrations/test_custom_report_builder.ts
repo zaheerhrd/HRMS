@@ -8,7 +8,7 @@ import {
   users,
 } from '../../db/schema.ts';
 import { eq } from 'drizzle-orm';
-import { ReportBuilderService, UserReportContext } from '../services/reportBuilderService.ts';
+import { ReportBuilderService, type UserReportContext } from '../services/reportBuilderService.ts';
 
 async function runCustomReportBuilderIntegrationTests() {
   console.log('🚀 Starting Custom Report Builder Comprehensive Integration Tests...\n');

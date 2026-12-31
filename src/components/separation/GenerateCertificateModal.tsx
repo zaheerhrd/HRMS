@@ -58,6 +58,8 @@ export const GenerateCertificateModal: React.FC<GenerateCertificateModalProps> =
           designationHeld: caseItem.designationName || 'Officer',
           departmentName: caseItem.departmentName || 'Operations',
           conductStatement,
+          signatoryName: authorizedSignatoryName,
+          signatoryTitle: authorizedSignatoryDesignation,
           authorizedSignatoryName,
           authorizedSignatoryDesignation,
         }),

@@ -62,6 +62,32 @@ export async function initializeDatabase(): Promise<{ connected: boolean }> {
       client.release();
     }
 
+    // 1b. Check whether the connected role has DDL/owner privileges (false for managed Cloud SQL runtime users)
+    let canCreateInPublic = false;
+    let canAlterSchema = false;
+    const privClient = await pool.connect();
+    try {
+      const privRes = await privClient.query(`
+        SELECT
+          has_schema_privilege(current_user, 'public', 'CREATE') AS can_create,
+          COALESCE((
+            SELECT r.rolname = current_user
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            JOIN pg_roles r ON r.oid = c.relowner
+            WHERE n.nspname = 'public' AND c.relname = 'employees'
+          ), true) AS is_owner;
+      `);
+      canCreateInPublic = Boolean(privRes.rows[0]?.can_create);
+      canAlterSchema = Boolean(privRes.rows[0]?.is_owner);
+    } catch {
+      canCreateInPublic = false;
+      canAlterSchema = false;
+    } finally {
+      privClient.release();
+    }
+    const canRunDdl = canCreateInPublic && canAlterSchema;
+
     // 2. Verify schema table existence or apply schema.sql if empty
     const schemaPath = path.resolve(__dirname, '../../schema.sql');
     const clientTableCheck = await pool.connect();
@@ -75,7 +101,7 @@ export async function initializeDatabase(): Promise<{ connected: boolean }> {
       clientTableCheck.release();
     }
 
-    if (!hasUsersTable && fs.existsSync(schemaPath)) {
+    if (!hasUsersTable && canCreateInPublic && fs.existsSync(schemaPath)) {
       console.log('[Database] Empty database detected. Applying schema.sql...');
       const schemaSql = fs.readFileSync(schemaPath, 'utf-8');
       const client = await pool.connect();
@@ -88,15 +114,21 @@ export async function initializeDatabase(): Promise<{ connected: boolean }> {
         client.release();
       }
     } else {
-      console.log('[Database] Schema tables verified.');
+      console.log(
+        canRunDdl
+          ? '[Database] Schema tables verified.'
+          : '[Database] Schema managed externally (data-only runtime role); skipping startup DDL.'
+      );
     }
 
-    // 2b. Auto-synchronize all Drizzle ORM schema tables and newly defined columns
+    // 2b. Auto-synchronize Drizzle ORM schema (DDL guarded internally) & run DML seeding/normalization
     try {
       await autoSyncSchema();
     } catch (syncErr: any) {
       console.warn('[Database] Notice during schema auto-synchronization:', syncErr.message);
     }
+
+    if (canRunDdl) {
     const clientBulkImport = await pool.connect();
     try {
       await clientBulkImport.query(`
@@ -227,8 +259,10 @@ export async function initializeDatabase(): Promise<{ connected: boolean }> {
     } finally {
       clientAssignments.release();
     }
+    }
 
-    // Auto-create/migrate fiscal year framework and payroll period tables
+    // Auto-create/migrate fiscal year framework and payroll period tables (DDL only when privileged)
+    if (canRunDdl) {
     const clientFiscalYear = await pool.connect();
     try {
       // 1. Ensure fiscal_years exists first
@@ -385,8 +419,41 @@ export async function initializeDatabase(): Promise<{ connected: boolean }> {
     } finally {
       clientFiscalYear.release();
     }
+    }
 
-    // Auto-verify employee extensions & attendance settings
+    // Seed standard fiscal years and link any unlinked payroll periods (DML-only, safe for runtime roles)
+    const clientFiscalSeed = await pool.connect();
+    try {
+      await clientFiscalSeed.query(`
+        INSERT INTO fiscal_years (company_id, fiscal_year_code, fiscal_year_name, start_date, end_date, number_of_periods, status, is_current, remarks)
+        SELECT c.id, 'FY-2026-27', 'FY 2026–2027', '2026-07-01', '2027-06-30', 12, 'OPEN', true, 'Pakistan Standard Financial Year (July 2026 to June 2027)'
+        FROM companies c
+        WHERE NOT EXISTS (
+          SELECT 1 FROM fiscal_years fy WHERE fy.company_id = c.id AND fy.fiscal_year_code = 'FY-2026-27'
+        );
+
+        INSERT INTO fiscal_years (company_id, fiscal_year_code, fiscal_year_name, start_date, end_date, number_of_periods, status, is_current, remarks)
+        SELECT c.id, 'FY-2025-26', 'FY 2025–2026', '2025-07-01', '2026-06-30', 12, 'CLOSED', false, 'Pre-Go-Live Prior Financial Year'
+        FROM companies c
+        WHERE NOT EXISTS (
+          SELECT 1 FROM fiscal_years fy WHERE fy.company_id = c.id AND fy.fiscal_year_code = 'FY-2025-26'
+        );
+
+        UPDATE payroll_periods p
+        SET fiscal_year_id = fy.id
+        FROM fiscal_years fy
+        WHERE p.company_id = fy.company_id
+          AND fy.status = 'OPEN'
+          AND p.fiscal_year_id IS NULL;
+      `);
+    } catch (fySeedErr) {
+      console.warn('[Database] Notice seeding fiscal years:', fySeedErr);
+    } finally {
+      clientFiscalSeed.release();
+    }
+
+    // Auto-verify employee extensions & attendance settings (DDL only when privileged)
+    if (canRunDdl) {
     const clientEmpExtensions = await pool.connect();
     try {
       await clientEmpExtensions.query(`ALTER TABLE employees ADD COLUMN IF NOT EXISTS confirmation_status VARCHAR(30) DEFAULT 'PROBATION';`);
@@ -546,19 +613,18 @@ export async function initializeDatabase(): Promise<{ connected: boolean }> {
       }
 
       console.log('[Database] Employee extensions & attendance settings verified.');
+    } catch (extErr) {
+      console.warn('[Database] Notice verifying employee extensions:', extErr);
+    } finally {
+      clientEmpExtensions.release();
+    }
+    }
 
-      // Seed default Recruitment Assessment Categories (11 standard categories)
+    // Seed default Recruitment Assessment Categories (11 standard categories) & sync saved report columns (DML-only)
+    const clientDmlSeed = await pool.connect();
+    try {
       try {
-        await clientEmpExtensions.query(`
-          DELETE FROM recruitment_assessment_categories a
-          USING recruitment_assessment_categories b
-          WHERE a.ctid > b.ctid AND a.category_code = b.category_code;
-        `);
-        await clientEmpExtensions.query(`
-          CREATE UNIQUE INDEX IF NOT EXISTS uq_rec_cat_code
-          ON recruitment_assessment_categories (category_code);
-        `);
-        await clientEmpExtensions.query(`
+        await clientDmlSeed.query(`
           INSERT INTO recruitment_assessment_categories (id, category_code, category_name, description, is_system_default, is_active)
           VALUES
             (gen_random_uuid(), 'TECHNICAL_TEST', 'Technical Test', 'Domain-specific technical skills, equipment, engineering, or software proficiency', true, true),
@@ -578,9 +644,8 @@ export async function initializeDatabase(): Promise<{ connected: boolean }> {
         console.warn('[Database] Notice seeding recruitment assessment categories:', recCatErr);
       }
 
-      // Sync Employee Detail / Employee Dossier saved report templates with attendance/punch rule & biometric columns
       try {
-        const savedRes = await clientEmpExtensions.query(`
+        const savedRes = await clientDmlSeed.query(`
           SELECT id, report_name, dataset, selected_columns, column_order, column_aliases
           FROM reporting_saved_reports
           WHERE dataset = 'employees'
@@ -597,7 +662,7 @@ export async function initializeDatabase(): Promise<{ connected: boolean }> {
             columnAliases: aliases,
           });
           if (upgraded.changed) {
-            await clientEmpExtensions.query(
+            await clientDmlSeed.query(
               `UPDATE reporting_saved_reports
                SET selected_columns = $1::jsonb, column_order = $2::jsonb, column_aliases = $3::jsonb, updated_at = NOW()
                WHERE id = $4`,
@@ -613,18 +678,16 @@ export async function initializeDatabase(): Promise<{ connected: boolean }> {
       } catch (repSyncErr) {
         console.warn('[Database] Notice syncing Employee Detail report columns:', repSyncErr);
       }
-    } catch (extErr) {
-      console.warn('[Database] Notice verifying employee extensions:', extErr);
     } finally {
-      clientEmpExtensions.release();
+      clientDmlSeed.release();
     }
 
     // 3. Seed initial security roles and default system permissions
     await seedInitialSecurityData();
     await syncGranularPermissions();
 
-    // Grant app user access to all tables and sequences
-    if (process.env.SQL_USER && process.env.SQL_USER !== process.env.SQL_ADMIN_USER) {
+    // Grant app user access to all tables and sequences (only when connected as DDL/admin user)
+    if (canRunDdl && process.env.SQL_USER && process.env.SQL_USER !== process.env.SQL_ADMIN_USER) {
       try {
         const clientGrant = await pool.connect();
         try {
@@ -643,5 +706,7 @@ export async function initializeDatabase(): Promise<{ connected: boolean }> {
   } catch (error) {
     console.error('[Database] Database initialization error:', error);
     return { connected: false };
+  } finally {
+    await pool.end().catch(() => {});
   }
 }

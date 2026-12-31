@@ -1,4 +1,4 @@
-import { Router, Response } from 'express';
+import { Router, type Response } from 'express';
 import { and, desc, eq, sql, inArray } from 'drizzle-orm';
 import * as XLSX from '../utils/excelAdapter.ts';
 import crypto from 'crypto';
@@ -17,7 +17,7 @@ import {
   costCentres,
   companies,
 } from '../db/schema.ts';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { sanitizeUuid, sanitizeString } from './utils/sanitize.ts';
 
 export const accountingIntegrationRouter = Router();

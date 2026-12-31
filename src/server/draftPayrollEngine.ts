@@ -43,7 +43,7 @@ import {
   users,
 } from '../db/schema.ts';
 import { calculateEmployeePayroll } from './payrollEngine.ts';
-import { EmployeeFuelResult, upsertEmployeeFuelCalculation } from './fuelAllowanceEngine.ts';
+import { type EmployeeFuelResult, upsertEmployeeFuelCalculation } from './fuelAllowanceEngine.ts';
 import { applyPayrollLoanRecoveries } from './payrollLoanRecoveryService.ts';
 import {
   checkPeriodAndBatchEditable,
@@ -110,7 +110,7 @@ export async function getDraftPayrollPrecheck(payrollPeriodId: string) {
       and(
         eq(employees.companyId, period.companyId),
         or(
-          eq(employees.status, 'ACTIVE'),
+          and(eq(employees.status, 'ACTIVE'), isNull(employees.lastWorkingDate)),
           gte(employees.lastWorkingDate, period.startDate)
         ),
         lte(employees.joiningDate, period.endDate)
@@ -275,7 +275,10 @@ export async function getDraftPayrollPrecheck(payrollPeriodId: string) {
     .where(
       and(
         eq(employees.companyId, period.companyId),
-        eq(employees.status, 'ACTIVE'),
+        or(
+          and(eq(employees.status, 'ACTIVE'), isNull(employees.lastWorkingDate)),
+          gte(employees.lastWorkingDate, period.startDate)
+        ),
         lte(employees.joiningDate, period.endDate),
         excludedIdsArray.length > 0 ? notInArray(employees.id, excludedIdsArray) : sql`TRUE`,
         sql`${dailyAttendance.attendanceDate} >= ${period.startDate}`,
@@ -320,7 +323,10 @@ export async function getDraftPayrollPrecheck(payrollPeriodId: string) {
       and(
         eq(fuelAllocations.companyId, period.companyId),
         eq(fuelAllocations.status, 'ACTIVE'),
-        or(eq(employees.status, 'ACTIVE'), gte(employees.lastWorkingDate, period.startDate)),
+        or(
+          and(eq(employees.status, 'ACTIVE'), isNull(employees.lastWorkingDate)),
+          gte(employees.lastWorkingDate, period.startDate)
+        ),
         lte(employees.joiningDate, period.endDate),
         lte(fuelAllocations.effectiveFrom, period.endDate),
         or(isNull(fuelAllocations.effectiveTo), gte(fuelAllocations.effectiveTo, period.startDate))
@@ -533,7 +539,7 @@ export async function calculateDraftPayrollBatch(options: {
       and(
         eq(employees.companyId, period.companyId),
         or(
-          eq(employees.status, 'ACTIVE'),
+          and(eq(employees.status, 'ACTIVE'), isNull(employees.lastWorkingDate)),
           gte(employees.lastWorkingDate, period.startDate)
         ),
         lte(employees.joiningDate, period.endDate)
@@ -595,25 +601,18 @@ export async function calculateDraftPayrollBatch(options: {
 
   const shouldMergeIntoExistingBatch = Boolean(!fullScope && existingActiveBatch);
 
-  // If doing a full-company calculation or creating a brand new batch, clean old unposted copies first
-  if (!shouldMergeIntoExistingBatch) {
-    const existingUnposted = await db
-      .select({ id: draftPayrollBatches.id })
-      .from(draftPayrollBatches)
-      .where(
-        and(
-          eq(draftPayrollBatches.payrollPeriodId, payrollPeriodId),
-          ne(draftPayrollBatches.status, 'POSTED')
-        )
-      );
-
-    for (const oldBatch of existingUnposted) {
-      await db.delete(draftPayrollBatches).where(eq(draftPayrollBatches.id, oldBatch.id));
-    }
-  }
-
-  // Single clean batch code per period: DPB-YYYY-MM (e.g. DPB-2026-07)
-  const batchNumber = `DPB-${period.salaryMonth}`;
+  // Company code for unique, readable batch numbers across multi-company periods
+  const [companyRow] = await db
+    .select({ companyCode: companies.companyCode })
+    .from(companies)
+    .where(eq(companies.id, period.companyId))
+    .limit(1);
+  const safeCompanyCode = String(companyRow?.companyCode || period.companyId.slice(0, 6))
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '')
+    .slice(0, 12);
+  const baseBatchNumber = `DPB-${period.salaryMonth}-${safeCompanyCode}`.slice(0, 44);
   const fuelCalcsToSync: EmployeeFuelResult[] = [];
 
   // Execute draft calculation inside a database transaction for idempotency
@@ -682,7 +681,20 @@ export async function calculateDraftPayrollBatch(options: {
           .where(eq(draftPayrollEmployeeResults.payrollPeriodId, payrollPeriodId));
       }
 
-      // 2. Snapshot input state for stale detection later
+      // 2. Ensure batchNumber is globally unique even across multiple companies or posted batches
+      const existingNumsRes = await tx
+        .select({ batchNumber: draftPayrollBatches.batchNumber })
+        .from(draftPayrollBatches)
+        .where(sql`${draftPayrollBatches.batchNumber} LIKE ${`${baseBatchNumber}%`}`);
+      const usedNumbers = new Set(existingNumsRes.map((r) => r.batchNumber));
+      let batchNumber = baseBatchNumber;
+      let version = 1;
+      while (usedNumbers.has(batchNumber)) {
+        version += 1;
+        batchNumber = `${baseBatchNumber}-V${version}`.slice(0, 50);
+      }
+
+      // 3. Snapshot input state for stale detection later
       const inputSnapshotHash = JSON.stringify({
         calcTime: new Date().toISOString(),
         employeeCount: targetEmployees.length,
@@ -693,7 +705,7 @@ export async function calculateDraftPayrollBatch(options: {
         isPartialBatch: targetEmployees.length < eligibleEmployees.length,
       });
 
-      // 3. Create Draft Batch in DRAFT_CALCULATING status
+      // 4. Create Draft Batch in DRAFT_CALCULATING status
       const [insertedBatch] = await tx
         .insert(draftPayrollBatches)
         .values({
@@ -702,7 +714,7 @@ export async function calculateDraftPayrollBatch(options: {
           payrollPeriodId,
           fiscalYearId: period.fiscalYearId,
           batchNumber,
-          calculationVersion: 1,
+          calculationVersion: version,
           status: 'DRAFT_CALCULATING',
           isCurrent: true,
           isStale: false,
@@ -1084,7 +1096,7 @@ export async function checkDraftBatchStaleness(batchId: string): Promise<{
         and(
           eq(employees.companyId, batch.companyId),
           or(
-            eq(employees.status, 'ACTIVE'),
+            and(eq(employees.status, 'ACTIVE'), isNull(employees.lastWorkingDate)),
             period ? gte(employees.lastWorkingDate, period.startDate) : sql`FALSE`
           ),
           period ? lte(employees.joiningDate, period.endDate) : sql`TRUE`,

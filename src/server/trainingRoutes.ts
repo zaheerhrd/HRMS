@@ -29,7 +29,7 @@ import {
   users,
 } from '../db/schema.ts';
 import { eq, and, desc, sql, inArray, gte, lte, or, ilike } from 'drizzle-orm';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { logAudit } from '../middleware/audit.ts';
 import { QuizService } from './services/quizService.ts';
 import {

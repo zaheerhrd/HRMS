@@ -36,7 +36,7 @@ import {
   payrollIncentives,
   payrollPeriods,
 } from '../db/schema.ts';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { logAudit } from '../middleware/audit.ts';
 
 const approverUser = alias(users, 'approver_user');

@@ -8,7 +8,7 @@ import {
   dailyAttendance,
 } from '../../db/schema.ts';
 import { logAudit } from '../../middleware/audit.ts';
-import { PeriodClosingPreflight } from '../../types/fiscalYear.ts';
+import { type PeriodClosingPreflight } from '../../types/fiscalYear.ts';
 
 /**
  * Checks whether an attendance date falls within a CLOSED payroll/attendance period.

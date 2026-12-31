@@ -1,4 +1,4 @@
-import { Router, Response } from 'express';
+import { Router, type Response } from 'express';
 import { and, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { deduplicateSalarySlips } from '../utils/salarySlipDedup.ts';
@@ -50,7 +50,7 @@ import {
   reportingHierarchies,
 } from '../db/schema.ts';
 import { logAudit } from '../middleware/audit.ts';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { QuizService } from './services/quizService.ts';
 import { RequestTrackerService } from './services/requestTrackerService.ts';
 import { processEmployeeDailyAttendance } from './attendanceEngine.ts';

@@ -1,4 +1,4 @@
-import { Router, Request, Response } from 'express';
+import { Router, type Request, type Response } from 'express';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { eq, and, or, sql, isNull, lte } from 'drizzle-orm';
@@ -16,25 +16,62 @@ export function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-function setSessionCookie(res: Response, rawToken: string) {
-  // Explicitly set secure: false so cookies persist over plain HTTP LAN IPs (e.g. http://<server-ip>:3000)
-  // Modern browsers strictly reject cookies marked 'secure: true' when transmitted over plain HTTP IP addresses.
-  res.cookie(SESSION_COOKIE_NAME, rawToken, {
+function isSecureRequest(req: Request): boolean {
+  const forwardedProto = req.headers['x-forwarded-proto'];
+  if (typeof forwardedProto === 'string' && forwardedProto.split(',')[0].trim().toLowerCase() === 'https') {
+    return true;
+  }
+  const origin = req.headers.origin;
+  if (typeof origin === 'string' && origin.startsWith('https://')) {
+    return true;
+  }
+  return Boolean(req.secure);
+}
+
+function getSessionToken(req: Request): string | null {
+  const cookieToken = req.cookies?.[SESSION_COOKIE_NAME];
+  if (cookieToken && typeof cookieToken === 'string') {
+    return cookieToken;
+  }
+  const authHeader = req.headers.authorization;
+  if (authHeader?.startsWith('Bearer ')) {
+    const bearer = authHeader.slice(7).trim();
+    if (bearer) return bearer;
+  }
+  return null;
+}
+
+function getSessionCookieOptions(req: Request) {
+  const isHttps = isSecureRequest(req);
+  if (isHttps) {
+    // Required for cross-site HTTPS iframes (e.g., AI Studio Preview / Cloud Run)
+    // while keeping cookies strictly HttpOnly and Secure.
+    return {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none' as const,
+      partitioned: true,
+      path: '/',
+    };
+  }
+  // Plain HTTP LAN IPs (e.g., http://<server-ip>:3000) require secure: false and SameSite=Lax.
+  return {
     httpOnly: true,
     secure: false,
-    sameSite: 'lax',
+    sameSite: 'lax' as const,
     path: '/',
+  };
+}
+
+function setSessionCookie(req: Request, res: Response, rawToken: string) {
+  res.cookie(SESSION_COOKIE_NAME, rawToken, {
+    ...getSessionCookieOptions(req),
     maxAge: ABSOLUTE_LIFETIME_MS,
   });
 }
 
-function clearSessionCookie(res: Response) {
-  res.clearCookie(SESSION_COOKIE_NAME, {
-    httpOnly: true,
-    secure: false,
-    sameSite: 'lax',
-    path: '/',
-  });
+function clearSessionCookie(req: Request, res: Response) {
+  res.clearCookie(SESSION_COOKIE_NAME, getSessionCookieOptions(req));
 }
 
 /**
@@ -221,7 +258,7 @@ authRouter.post('/login', async (req: Request, res: Response): Promise<void> => 
     }
 
     // Deliver session token through secure HttpOnly cookie
-    setSessionCookie(res, rawSessionToken);
+    setSessionCookie(req, res, rawSessionToken);
 
     res.json({
       success: true,
@@ -261,9 +298,9 @@ authRouter.post('/logout', async (req: Request, res: Response): Promise<void> =>
   const userAgent = req.headers['user-agent'] || 'Unknown Browser';
 
   try {
-    const rawToken = req.cookies?.[SESSION_COOKIE_NAME];
+    const rawToken = getSessionToken(req);
 
-    if (rawToken && typeof rawToken === 'string') {
+    if (rawToken) {
       const tokenHash = hashToken(rawToken);
       const [session] = await db.select().from(userSessions).where(eq(userSessions.sessionToken, tokenHash)).limit(1);
 
@@ -287,11 +324,11 @@ authRouter.post('/logout', async (req: Request, res: Response): Promise<void> =>
       }
     }
 
-    clearSessionCookie(res);
+    clearSessionCookie(req, res);
     res.json({ success: true, message: 'Successfully logged out.' });
   } catch (error: any) {
     console.error('[Auth Logout Error]:', error);
-    clearSessionCookie(res);
+    clearSessionCookie(req, res);
     res.json({ success: true, message: 'Logged out.' });
   }
 });
@@ -301,9 +338,9 @@ authRouter.post('/logout', async (req: Request, res: Response): Promise<void> =>
  */
 authRouter.get('/me', async (req: Request, res: Response): Promise<void> => {
   try {
-    const rawToken = req.cookies?.[SESSION_COOKIE_NAME];
+    const rawToken = getSessionToken(req);
 
-    if (!rawToken || typeof rawToken !== 'string') {
+    if (!rawToken) {
       res.status(401).json({ error: 'No active session.' });
       return;
     }
@@ -312,14 +349,14 @@ authRouter.get('/me', async (req: Request, res: Response): Promise<void> => {
     const [session] = await db.select().from(userSessions).where(eq(userSessions.sessionToken, tokenHash)).limit(1);
 
     if (!session) {
-      clearSessionCookie(res);
+      clearSessionCookie(req, res);
       res.status(401).json({ error: 'Invalid session.' });
       return;
     }
 
     // Check if session is revoked
     if (session.status !== 'ACTIVE' || session.revokedAt) {
-      clearSessionCookie(res);
+      clearSessionCookie(req, res);
       res.status(401).json({ error: 'Session has been revoked.' });
       return;
     }
@@ -329,7 +366,7 @@ authRouter.get('/me', async (req: Request, res: Response): Promise<void> => {
     // Check absolute expiration (8 hours)
     if (new Date(session.expiresAt) <= now) {
       await db.update(userSessions).set({ status: 'EXPIRED' }).where(eq(userSessions.id, session.id));
-      clearSessionCookie(res);
+      clearSessionCookie(req, res);
       res.status(401).json({ error: 'Session has expired.' });
       return;
     }
@@ -338,7 +375,7 @@ authRouter.get('/me', async (req: Request, res: Response): Promise<void> => {
     const lastActiveTime = new Date(session.lastActiveAt).getTime();
     if (now.getTime() - lastActiveTime > IDLE_TIMEOUT_MS) {
       await db.update(userSessions).set({ status: 'EXPIRED' }).where(eq(userSessions.id, session.id));
-      clearSessionCookie(res);
+      clearSessionCookie(req, res);
       res.status(401).json({ error: 'Session expired due to inactivity.' });
       return;
     }
@@ -348,7 +385,7 @@ authRouter.get('/me', async (req: Request, res: Response): Promise<void> => {
 
     if (!user || user.status !== 'ACTIVE') {
       await db.update(userSessions).set({ status: 'REVOKED', revokedAt: now }).where(eq(userSessions.id, session.id));
-      clearSessionCookie(res);
+      clearSessionCookie(req, res);
       res.status(401).json({ error: 'User account is no longer active.' });
       return;
     }
@@ -407,7 +444,7 @@ authRouter.post('/change-password', async (req: Request, res: Response): Promise
   const userAgent = req.headers['user-agent'] || 'Unknown Browser';
 
   try {
-    const rawToken = req.cookies?.[SESSION_COOKIE_NAME];
+    const rawToken = getSessionToken(req);
     if (!rawToken) {
       res.status(401).json({ error: 'Unauthorized: Session required.' });
       return;

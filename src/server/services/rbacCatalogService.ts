@@ -1,6 +1,6 @@
 import { db } from '../../db/index.ts';
 import { permissions, rolePermissions, roles } from '../../db/schema.ts';
-import { RBAC_MODULES, ModuleDefinition } from '../../utils/rbacCatalog.ts';
+import { RBAC_MODULES, type ModuleDefinition } from '../../utils/rbacCatalog.ts';
 import { eq, inArray, sql } from 'drizzle-orm';
 
 export interface GranularPermissionItem {

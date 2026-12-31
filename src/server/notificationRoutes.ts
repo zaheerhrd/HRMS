@@ -1,4 +1,4 @@
-import { Router, Response } from 'express';
+import { Router, type Response } from 'express';
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import path from 'path';
 import fs from 'fs';
@@ -22,7 +22,7 @@ import {
   userRoles,
   users,
 } from '../db/schema.ts';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { logAudit } from '../middleware/audit.ts';
 import { NotificationService } from './services/notificationService.ts';
 import { NotificationSchedulerService } from './services/notificationSchedulerService.ts';

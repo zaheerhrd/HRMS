@@ -19,9 +19,9 @@ import {
   companies,
   users,
 } from '../db/schema.ts';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { logAudit } from '../middleware/audit.ts';
-import { PeriodClosingPreflight, YearEndChecklistItem, YearEndValidationReport } from '../types/fiscalYear.ts';
+import { type PeriodClosingPreflight, type YearEndChecklistItem, type YearEndValidationReport } from '../types/fiscalYear.ts';
 import {
   getPeriodClosingPreflight,
   executeIntegratedPeriodClosing,

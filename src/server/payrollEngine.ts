@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { and, desc, eq, gt, gte, inArray, lte, notInArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, inArray, isNull, lt, lte, notInArray, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   companies,
@@ -47,7 +47,7 @@ import {
 } from '../db/schema.ts';
 import {
   calculateSingleEmployeeFuel,
-  EmployeeFuelResult,
+  type EmployeeFuelResult,
   upsertEmployeeFuelCalculation,
 } from './fuelAllowanceEngine.ts';
 import {
@@ -62,11 +62,11 @@ import {
   computeEmployeeIncomeTax,
   computeTaxOnAnnualizedIncome,
   selectApplicableTaxRule,
-  TaxRuleDefinition,
+  type TaxRuleDefinition,
 } from './incomeTaxHelper.ts';
 import {
   calculateAttendanceAndLwpDeductions,
-  EarningComponentProrationInput,
+  type EarningComponentProrationInput,
   reconcilePackageAndProrationBases,
 } from './payrollProrationHelper.ts';
 import { capPayrollLoanDeduction, roundLoanAmount } from './loanScheduleHelper.ts';
@@ -2123,7 +2123,7 @@ export async function runBatchPayrollProcessing(options: ProcessPayrollOptions):
       and(
         eq(employees.companyId, period.companyId),
         or(
-          eq(employees.status, 'ACTIVE'),
+          and(eq(employees.status, 'ACTIVE'), isNull(employees.lastWorkingDate)),
           gte(employees.lastWorkingDate, period.startDate)
         ),
         lte(employees.joiningDate, period.endDate),
@@ -2133,16 +2133,20 @@ export async function runBatchPayrollProcessing(options: ProcessPayrollOptions):
     );
   const targetEmployees = rawTargetEmployees;
 
-  // Clean up any stale unfinalized results in this period for employees who joined after period.endDate or are held/excluded
+  // Clean up any stale unfinalized results in this period for employees who joined after period.endDate, exited before period.startDate, or are held/excluded
   if (!employeeId) {
     const staleConditions = [
       eq(payrollEmployeeResults.payrollPeriodId, payrollPeriodId),
       excludedIdsArr.length > 0
         ? or(
             gt(employees.joiningDate, period.endDate),
+            lt(employees.lastWorkingDate, period.startDate),
             inArray(payrollEmployeeResults.employeeId, excludedIdsArr)
           )
-        : gt(employees.joiningDate, period.endDate),
+        : or(
+            gt(employees.joiningDate, period.endDate),
+            lt(employees.lastWorkingDate, period.startDate)
+          ),
     ];
 
     const staleFutureResults = await db

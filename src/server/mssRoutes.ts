@@ -1,4 +1,4 @@
-import { Router, Response } from 'express';
+import { Router, type Response } from 'express';
 import { and, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
@@ -43,7 +43,7 @@ import {
   separationCases,
   separationCaseHistory,
 } from '../db/schema.ts';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { logAudit } from '../middleware/audit.ts';
 import { processEmployeeDailyAttendance } from './attendanceEngine.ts';
 import { TeamAvailabilityService } from './services/teamAvailabilityService.ts';

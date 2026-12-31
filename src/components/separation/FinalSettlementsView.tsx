@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext.tsx';
 import type { SeparationFinalSettlement } from '../../types/separation.ts';
 import { formatStatusLabel, isTerminalCaseStatus } from '../../utils/uiLabels.ts';
 import { formatDate } from '../../utils/dateUtils.ts';
+import { Modal } from '../common/Modal.tsx';
 
 interface FinalSettlementsViewProps {
   onOpenRecordPayment: (settlement: SeparationFinalSettlement) => void;
@@ -30,6 +31,9 @@ export const FinalSettlementsView: React.FC<FinalSettlementsViewProps> = ({
   const [loading, setLoading] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [approveTarget, setApproveTarget] = useState<SeparationFinalSettlement | null>(null);
+  const [approvalRemarks, setApprovalRemarks] = useState('');
+  const [approvalError, setApprovalError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchSettlements();
@@ -50,26 +54,40 @@ export const FinalSettlementsView: React.FC<FinalSettlementsViewProps> = ({
     }
   };
 
-  const handleApprove = async (id: string) => {
-    const remarks = prompt('Enter management approval remarks:');
-    if (remarks === null) return;
+  const openApproveModal = (settlement: SeparationFinalSettlement) => {
+    setApproveTarget(settlement);
+    setApprovalRemarks('');
+    setApprovalError(null);
+  };
+
+  const handleConfirmApprove = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!approveTarget) return;
+    const id = approveTarget.id;
     try {
       setActionLoadingId(id);
       setError(null);
+      setApprovalError(null);
       const res = await authFetch(`/api/separation/settlements/${id}/approve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ remarks }),
+        body: JSON.stringify({ remarks: approvalRemarks.trim() }),
       });
       if (res.ok) {
-        fetchSettlements();
+        setApproveTarget(null);
+        setApprovalRemarks('');
+        await fetchSettlements();
       } else {
         const errJson = await res.json().catch(() => ({}));
-        setError(errJson.error || 'Failed to approve final settlement');
+        const msg = errJson.error || 'Failed to approve final settlement';
+        setApprovalError(msg);
+        setError(msg);
       }
     } catch (err: any) {
       console.error(err);
-      setError(err.message || 'Failed to approve final settlement');
+      const msg = err.message || 'Failed to approve final settlement';
+      setApprovalError(msg);
+      setError(msg);
     } finally {
       setActionLoadingId(null);
     }
@@ -157,7 +175,7 @@ export const FinalSettlementsView: React.FC<FinalSettlementsViewProps> = ({
                       <button
                         type="button"
                         disabled={actionLoadingId === s.id}
-                        onClick={() => handleApprove(s.id)}
+                        onClick={() => openApproveModal(s)}
                         className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-50"
                       >
                         Approve
@@ -204,6 +222,84 @@ export const FinalSettlementsView: React.FC<FinalSettlementsViewProps> = ({
           </tbody>
         </table>
       </div>
+
+      {approveTarget && (
+        <Modal
+          isOpen={!!approveTarget}
+          onClose={() => {
+            if (actionLoadingId) return;
+            setApproveTarget(null);
+            setApprovalError(null);
+          }}
+          title={`Approve Final Settlement: ${approveTarget.settlementNumber}`}
+          maxWidth="md"
+        >
+          <form onSubmit={handleConfirmApprove} className="space-y-4 text-xs text-slate-700">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Employee</span>
+                <span className="font-semibold text-slate-900">
+                  {approveTarget.employeeName || '—'}
+                </span>
+              </div>
+              {approveTarget.caseNumber && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Case #</span>
+                  <span className="font-mono font-semibold text-slate-800">{approveTarget.caseNumber}</span>
+                </div>
+              )}
+              <div className="flex justify-between pt-1 border-t border-slate-200">
+                <span className="text-slate-500">Net Payable</span>
+                <span className="font-bold text-slate-900">
+                  PKR {Number(approveTarget.netSettlementAmount ?? approveTarget.netPayable ?? 0).toLocaleString()}
+                </span>
+              </div>
+            </div>
+
+            {approvalError && (
+              <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-medium flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{approvalError}</span>
+              </div>
+            )}
+
+            <div>
+              <label className="block font-semibold mb-1 text-slate-700">
+                Management Approval Remarks
+              </label>
+              <textarea
+                value={approvalRemarks}
+                onChange={(e) => setApprovalRemarks(e.target.value)}
+                rows={3}
+                placeholder="Enter approval remarks (optional)..."
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={!!actionLoadingId}
+                onClick={() => {
+                  setApproveTarget(null);
+                  setApprovalError(null);
+                }}
+                className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg font-semibold hover:bg-slate-200 cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!!actionLoadingId}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {actionLoadingId && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{actionLoadingId ? 'Approving...' : 'Approve Settlement'}</span>
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 };

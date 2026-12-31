@@ -40,7 +40,7 @@ import {
   workCalendars,
 } from '../db/schema.ts';
 import { logAudit } from '../middleware/audit.ts';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import {
   resolveEmployeeWeeklyOff,
   parseWeeklyOffDays,
@@ -77,6 +77,7 @@ import { essRouter } from './essRoutes.ts';
 import { mssRouter } from './mssRoutes.ts';
 import { notificationRouter } from './notificationRoutes.ts';
 import { adminSecurityRouter } from './adminSecurityRoutes.ts';
+import { sqlImportRouter } from './routes/sqlImportRoutes.ts';
 import { attachmentRouter } from './attachmentRoutes.ts';
 import { accountingIntegrationRouter } from './accountingIntegrationRoutes.ts';
 import { hrLettersRouter } from './hrLettersRoutes.ts';
@@ -88,6 +89,7 @@ export const apiRouter = Router();
 
 // Mount Central HRMS Administration & Security Management routes
 apiRouter.use(adminSecurityRouter);
+apiRouter.use('/admin/sql-import', sqlImportRouter);
 
 
 

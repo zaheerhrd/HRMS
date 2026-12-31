@@ -1,4 +1,4 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, type Request, type Response, type NextFunction } from 'express';
 import { randomUUID } from 'crypto';
 import { db } from '../db/index.ts';
 import {
@@ -31,11 +31,11 @@ import {
   loanFiscalYearOpeningBalances,
 } from '../db/schema.ts';
 import { eq, and, desc, sql, inArray, or, ilike, isNull, isNotNull, asc, ne } from 'drizzle-orm';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { logAudit } from '../middleware/audit.ts';
 import { syncAllPostedPeriodsLoanRecoveries } from './payrollLoanRecoveryService.ts';
 import { buildLoanAdjustmentInsertValues } from './loanAdjustmentHelper.ts';
-import { aggregateEmployeeLoanLedger, LedgerDeductionMode } from './employeeLoanLedgerHelper.ts';
+import { aggregateEmployeeLoanLedger, type LedgerDeductionMode } from './employeeLoanLedgerHelper.ts';
 import { FISCAL_MONTH_SLOTS, getFiscalYearStartYearForMonth } from './yearlyTaxReportHelper.ts';
 import {
   buildBalancedRepaymentSchedulePlan,
@@ -55,7 +55,7 @@ import {
   matchesDateRange,
   resolveLoanClosureMode,
   round2,
-  SuspensionWindow,
+  type SuspensionWindow,
   toNum,
 } from '../utils/loanReportsHelper.ts';
 

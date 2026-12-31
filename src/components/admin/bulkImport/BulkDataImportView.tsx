@@ -24,7 +24,9 @@ import {
   X,
   Eye,
   Info,
+  Database,
 } from 'lucide-react';
+import { SqlDumpImportPanel } from '../SqlDumpImportPanel.tsx';
 import * as XLSX from '../../../utils/excelAdapter.ts';
 import { useAuth } from '../../../context/AuthContext.tsx';
 import { useCompany } from '../../../context/CompanyContext.tsx';
@@ -53,7 +55,7 @@ export const BulkDataImportView: React.FC = () => {
   }, [selectedCompanyId]);
 
   // Navigation tab
-  const [activeTab, setActiveTab] = useState<'import' | 'history'>('import');
+  const [activeTab, setActiveTab] = useState<'import' | 'history' | 'sql-import'>('import');
 
   // Templates
   const [templates, setTemplates] = useState<BulkImportTemplate[]>([]);
@@ -842,9 +844,25 @@ export const BulkDataImportView: React.FC = () => {
               <History className="w-3.5 h-3.5" />
               <span>Import History & Audit</span>
             </button>
+            {dbUser?.isSuperAdmin && (
+              <button
+                onClick={() => setActiveTab('sql-import')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold transition-all ${
+                  activeTab === 'sql-import'
+                    ? 'bg-white text-indigo-700 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Database className="w-3.5 h-3.5" />
+                <span>SQL Database Dump</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
+
+      {/* SUPER ADMIN SQL DUMP IMPORT */}
+      {activeTab === 'sql-import' && dbUser?.isSuperAdmin && <SqlDumpImportPanel />}
 
       {/* TAB 1: NEW DATA IMPORT WIZARD */}
       {activeTab === 'import' && (

@@ -22,13 +22,13 @@ import {
 import { eq, and, desc, inArray, sql } from 'drizzle-orm';
 import { releasePendingLeaveHold } from './leaveBalanceService.ts';
 import {
-  RequestModule,
-  DisplayStatus,
-  RequestSummaryCounts,
-  TrackedRequest,
-  RequestDetailResponse,
-  RequestTrackerFilterParams,
-  TimelineEvent,
+  type RequestModule,
+  type DisplayStatus,
+  type RequestSummaryCounts,
+  type TrackedRequest,
+  type RequestDetailResponse,
+  type RequestTrackerFilterParams,
+  type TimelineEvent,
 } from '../../types/requestTracker.ts';
 import * as XLSX from '../../utils/excelAdapter.ts';
 import { logAudit } from '../../middleware/audit.ts';

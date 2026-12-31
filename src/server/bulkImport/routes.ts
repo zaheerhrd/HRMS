@@ -21,7 +21,7 @@ import {
   employeeCategories,
   salaryStructures as salary_structures,
 } from '../../db/schema.ts';
-import { AuthRequest } from '../../middleware/auth.ts';
+import { type AuthRequest } from '../../middleware/auth.ts';
 import { BULK_IMPORT_TEMPLATES } from './templateDefinitions.ts';
 import { validateImportPayload } from './validationEngine.ts';
 import { processImportBatch, rollbackImportBatch } from './importProcessor.ts';

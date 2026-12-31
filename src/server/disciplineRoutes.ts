@@ -1,4 +1,4 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, type Request, type Response, type NextFunction } from 'express';
 import { db } from '../db/index.ts';
 import {
   disciplineMisconductCategories,
@@ -29,7 +29,7 @@ import {
   erCases,
 } from '../db/schema.ts';
 import { eq, and, desc, sql, inArray, or, ilike, isNull, asc } from 'drizzle-orm';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { logAudit } from '../middleware/audit.ts';
 
 export const disciplineRouter = Router();

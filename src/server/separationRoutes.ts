@@ -1,4 +1,4 @@
-import { Router, Response } from 'express';
+import { Router, type Response } from 'express';
 import { and, desc, eq, ilike, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
@@ -24,7 +24,7 @@ import {
   users,
 } from '../db/schema.ts';
 import { getFinalSeparatedEmploymentStatus } from '../utils/employeeProfileLock.ts';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { logAudit } from '../middleware/audit.ts';
 import {
   consolidateClearanceTasksByDepartment,
@@ -2426,11 +2426,14 @@ separationRouter.post('/settlements/:id/approve', async (req: AuthRequest, res: 
       .where(eq(separationFinalSettlements.id, sId))
       .returning();
 
+    const remarksText = typeof req.body?.remarks === 'string' ? req.body.remarks.trim() : '';
     await recordCaseHistory({
       caseId: updated.caseId,
       action: 'SETTLEMENT_APPROVED',
       title: `Final Settlement ${updated.settlementNumber} approved for payment`,
-      details: `Net amount: Rs. ${updated.netSettlementAmount}`,
+      details: remarksText
+        ? `Net amount: Rs. ${updated.netSettlementAmount} | Remarks: ${remarksText}`
+        : `Net amount: Rs. ${updated.netSettlementAmount}`,
       actionByUserId: req.dbUser?.id,
     });
 
@@ -2567,15 +2570,16 @@ separationRouter.get('/certificates', async (req: AuthRequest, res: Response) =>
         caseId: separationCertificates.caseId,
         caseNumber: separationCases.caseNumber,
         employeeId: separationCertificates.employeeId,
-        employeeName: separationCertificates.employeeName,
+        employeeName: sql<string>`COALESCE(NULLIF(TRIM(${separationCertificates.employeeName}), ''), NULLIF(TRIM(${employees.fullName}), ''), TRIM(CONCAT(${employees.firstName}, ' ', ${employees.lastName})))`,
         employeeCode: employees.employeeId,
+        companyId: separationCertificates.companyId,
         companyName: companies.companyName,
         certificateType: separationCertificates.certificateType,
         issueDate: separationCertificates.issueDate,
-        designation: separationCertificates.designation,
-        department: separationCertificates.department,
-        dateOfJoining: separationCertificates.dateOfJoining,
-        dateOfLeaving: separationCertificates.dateOfLeaving,
+        designation: sql<string>`COALESCE(NULLIF(TRIM(${separationCertificates.designation}), ''), ${designations.designationName})`,
+        department: sql<string>`COALESCE(NULLIF(TRIM(${separationCertificates.department}), ''), ${departments.departmentName})`,
+        dateOfJoining: sql<string | null>`COALESCE(${separationCertificates.dateOfJoining}, ${employees.joiningDate})`,
+        dateOfLeaving: sql<string | null>`COALESCE(${separationCertificates.dateOfLeaving}, ${separationCases.actualLastWorkingDate}, ${separationCases.approvedLastWorkingDate}, ${separationCases.proposedLastWorkingDate}, ${employees.lastWorkingDate})`,
         conductStatement: separationCertificates.conductStatement,
         signatoryName: separationCertificates.signatoryName,
         signatoryTitle: separationCertificates.signatoryTitle,
@@ -2588,11 +2592,23 @@ separationRouter.get('/certificates', async (req: AuthRequest, res: Response) =>
       .leftJoin(separationCases, eq(separationCertificates.caseId, separationCases.id))
       .leftJoin(employees, eq(separationCertificates.employeeId, employees.id))
       .leftJoin(companies, eq(separationCertificates.companyId, companies.id))
+      .leftJoin(departments, eq(employees.departmentId, departments.id))
+      .leftJoin(designations, eq(employees.designationId, designations.id))
       .leftJoin(users, eq(separationCertificates.issuedByUserId, users.id))
       .where(cond)
       .orderBy(desc(separationCertificates.createdAt));
 
-    res.json({ success: true, data: rows });
+    const enriched = rows.map((r) => ({
+      ...r,
+      designationHeld: r.designation,
+      departmentName: r.department,
+      verifiedJoiningDate: r.dateOfJoining,
+      verifiedLastWorkingDate: r.dateOfLeaving,
+      authorizedSignatoryName: r.signatoryName,
+      authorizedSignatoryDesignation: r.signatoryTitle,
+    }));
+
+    res.json({ success: true, data: enriched });
   } catch (err: any) {
     console.error('Error fetching certificates:', err);
     res.status(500).json({ success: false, error: err.message });
@@ -2605,11 +2621,15 @@ separationRouter.post('/certificates', async (req: AuthRequest, res: Response) =
       caseId,
       certificateType = 'EXPERIENCE_CERTIFICATE',
       issueDate = new Date().toISOString().split('T')[0],
-      signatoryName = 'Head of Human Resources',
-      signatoryTitle = 'General Manager - People & Culture',
+      signatoryName: rawSignatoryName,
+      authorizedSignatoryName,
+      signatoryTitle: rawSignatoryTitle,
+      authorizedSignatoryDesignation,
       conductStatement,
       customBody,
     } = req.body;
+    const signatoryName = rawSignatoryName || authorizedSignatoryName || 'Head of Human Resources';
+    const signatoryTitle = rawSignatoryTitle || authorizedSignatoryDesignation || 'General Manager - People & Culture';
 
     const cId = cleanUuid(caseId);
     if (!cId) return res.status(400).json({ success: false, error: 'Valid case ID is required' });

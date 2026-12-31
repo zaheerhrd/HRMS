@@ -1,5 +1,5 @@
 import net from 'net';
-import { ZkConnectionOptions, ZkDeviceInfo, ZkPunchRecord } from './zkTypes.ts';
+import { type ZkConnectionOptions, type ZkDeviceInfo, type ZkPunchRecord } from './zkTypes.ts';
 
 const CMD_CONNECT = 1000;
 const CMD_DISCONNECT = 1001;

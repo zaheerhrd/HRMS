@@ -36,6 +36,10 @@ export const MissingAttendanceView: React.FC = () => {
   const [regOut, setRegOut] = useState('18:00');
   const [regReason, setRegReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
+
+  const normalizeDateKey = (value?: string | null) => String(value || '').slice(0, 10);
 
   const fetchMissing = async () => {
     if (!fromDate || !toDate) return;
@@ -43,27 +47,55 @@ export const MissingAttendanceView: React.FC = () => {
       setLoading(true);
       const start = fromDate <= toDate ? fromDate : toDate;
       const end = fromDate <= toDate ? toDate : fromDate;
-      const params = new URLSearchParams();
-      if (selectedCompany?.id) params.set('companyId', selectedCompany.id);
-      params.set('dateFrom', start);
-      params.set('dateTo', end);
-      const res = await authFetch(`/api/attendance/daily?${params.toString()}`);
-      if (res.ok) {
-        const data: DailyAttendanceRecord[] = await res.json();
+      const dailyParams = new URLSearchParams();
+      if (selectedCompany?.id) dailyParams.set('companyId', selectedCompany.id);
+      dailyParams.set('dateFrom', start);
+      dailyParams.set('dateTo', end);
+
+      const regParams = new URLSearchParams();
+      if (selectedCompany?.id) regParams.set('companyId', selectedCompany.id);
+      regParams.set('status', 'ALL');
+
+      const [dailyRes, regRes] = await Promise.all([
+        authFetch(`/api/attendance/daily?${dailyParams.toString()}`),
+        authFetch(`/api/attendance/regularizations?${regParams.toString()}`),
+      ]);
+
+      const pendingKeys = new Set<string>();
+      if (regRes.ok) {
+        const regList = await regRes.json();
+        if (Array.isArray(regList)) {
+          for (const reg of regList) {
+            const st = String(reg?.status || '').toUpperCase();
+            if (st === 'SUBMITTED' || st === 'PENDING') {
+              pendingKeys.add(`${reg.employeeId}|${normalizeDateKey(reg.attendanceDate)}`);
+            }
+          }
+        }
+      }
+
+      if (dailyRes.ok) {
+        const data: DailyAttendanceRecord[] = await dailyRes.json();
         // Missing punch or incomplete sequences
-        const missing = (Array.isArray(data) ? data : []).filter(
+        const allMissing = (Array.isArray(data) ? data : []).filter(
           (r) =>
             r.attendanceStatus === 'MISSING_PUNCH' ||
             r.attendanceStatus === 'INCOMPLETE' ||
             (r.actualIn && !r.actualOut) ||
             (!r.actualIn && r.actualOut)
         );
-        missing.sort((a, b) => {
+        // Hide entries that already have a regularization waiting in the Approval Queue
+        const actionableMissing = allMissing.filter(
+          (r) => !pendingKeys.has(`${r.employeeId}|${normalizeDateKey(r.attendanceDate)}`)
+        );
+        setPendingApprovalCount(allMissing.length - actionableMissing.length);
+
+        actionableMissing.sort((a, b) => {
           const dCmp = String(b.attendanceDate || '').localeCompare(String(a.attendanceDate || ''));
           if (dCmp !== 0) return dCmp;
           return String(a.employeeName || '').localeCompare(String(b.employeeName || ''));
         });
-        setRecords(missing);
+        setRecords(actionableMissing);
       }
     } catch (err) {
       console.error('Error fetching missing records:', err);
@@ -90,6 +122,7 @@ export const MissingAttendanceView: React.FC = () => {
     setRegIn(rec.actualIn || rec.scheduledIn || '09:00');
     setRegOut(rec.actualOut || rec.scheduledOut || '18:00');
     setRegReason('');
+    setSubmitError(null);
     setIsModalOpen(true);
   };
 
@@ -99,12 +132,14 @@ export const MissingAttendanceView: React.FC = () => {
 
     try {
       setSubmitting(true);
+      setSubmitError(null);
       const res = await authFetch('/api/attendance/regularizations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          companyId: targetRecord.companyId || selectedCompany?.id,
           employeeId: targetRecord.employeeId,
-          attendanceDate: targetRecord.attendanceDate,
+          attendanceDate: normalizeDateKey(targetRecord.attendanceDate),
           regularizationType: regType,
           requestedIn: regIn,
           requestedOut: regOut,
@@ -113,11 +148,23 @@ export const MissingAttendanceView: React.FC = () => {
       });
 
       if (res.ok) {
+        const submittedKey = `${targetRecord.employeeId}|${normalizeDateKey(targetRecord.attendanceDate)}`;
+        setRecords((prev) =>
+          prev.filter((r) => `${r.employeeId}|${normalizeDateKey(r.attendanceDate)}` !== submittedKey)
+        );
+        setPendingApprovalCount((prev) => prev + 1);
         setIsModalOpen(false);
         await fetchMissing();
+      } else {
+        const errData = await res.json().catch(() => null);
+        setSubmitError(errData?.error || 'Failed to submit regularization request.');
+        if (res.status === 409) {
+          await fetchMissing();
+        }
       }
     } catch (err) {
       console.error('Error submitting regularization:', err);
+      setSubmitError('Network error while submitting regularization request.');
     } finally {
       setSubmitting(false);
     }
@@ -131,6 +178,11 @@ export const MissingAttendanceView: React.FC = () => {
           <h2 className="text-base font-bold text-slate-800">Missing Punches & Incomplete Sequences</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Identify single punch anomalies (Check-In without Check-Out or Check-Out without Check-In) for prompt regularization.
+            {pendingApprovalCount > 0 && (
+              <span className="ml-1.5 text-indigo-600 font-medium">
+                {pendingApprovalCount} pending in Approval Queue.
+              </span>
+            )}
           </p>
         </div>
 
@@ -292,6 +344,12 @@ export const MissingAttendanceView: React.FC = () => {
                 <span className="font-mono">{targetRecord.actualIn || 'MISSING'} → {targetRecord.actualOut || 'MISSING'}</span>
               </div>
             </div>
+
+            {submitError && (
+              <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-medium">
+                {submitError}
+              </div>
+            )}
 
             <div>
               <label className="block font-semibold mb-1">Regularization Reason Type</label>

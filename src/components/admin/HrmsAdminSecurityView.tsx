@@ -46,6 +46,7 @@ import { useCompany } from '../../context/CompanyContext.tsx';
 import { AdminUser, Role, Permission, SystemBackupRecord, SystemIntegrationRecord, Company, Location, Department } from '../../types/hrms.ts';
 import { Modal, OrbitSpinner } from '../common/Modal.tsx';
 import { UserAccountManagementView } from './UserAccountManagementView.tsx';
+import { SqlDumpImportPanel } from './SqlDumpImportPanel.tsx';
 import { EmployeeSearchSelect } from '../common/EmployeeSearchSelect.tsx';
 import { formatDate, formatDateTime } from '../../utils/dateUtils.ts';
 import {
@@ -1899,6 +1900,7 @@ export const HrmsAdminSecurityView: React.FC<{ onNavigateToView?: (view: any) =>
         ];
         return (
         <div className="space-y-6">
+          {currentAuthUser?.isSuperAdmin && <SqlDumpImportPanel />}
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
               <h3 className="font-bold text-slate-900 text-sm">PostgreSQL Backups &amp; Data Recovery</h3>

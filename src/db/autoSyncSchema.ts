@@ -79,8 +79,31 @@ export async function autoSyncSchema(): Promise<{ addedTables: string[]; addedCo
       colRes.rows.map(r => [`${r.table_name}.${r.column_name}`, r.column_default ?? null])
     );
 
-    // 2. Iterate over all Drizzle schema entities
-    for (const [exportName, exportedEntity] of Object.entries(schema)) {
+    // 1b. Check whether the connected role has DDL/owner privileges
+    let canRunDdl = false;
+    try {
+      const privRes = await client.query(`
+        SELECT
+          has_schema_privilege(current_user, 'public', 'CREATE') AS can_create,
+          COALESCE((
+            SELECT r.rolname = current_user
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            JOIN pg_roles r ON r.oid = c.relowner
+            WHERE n.nspname = 'public' AND c.relname = 'employees'
+          ), true) AS is_owner;
+      `);
+      canRunDdl = Boolean(privRes.rows[0]?.can_create && privRes.rows[0]?.is_owner);
+    } catch {
+      canRunDdl = false;
+    }
+
+    if (!canRunDdl) {
+      console.log('[Schema Auto-Sync] Data-only runtime role detected; skipping DDL sync and running seed/link checks.');
+    }
+
+    // 2. Iterate over all Drizzle schema entities (DDL only when privileged)
+    if (canRunDdl) for (const [exportName, exportedEntity] of Object.entries(schema)) {
       if (!is(exportedEntity, PgTable)) {
         continue;
       }
@@ -175,7 +198,7 @@ export async function autoSyncSchema(): Promise<{ addedTables: string[]; addedCo
     }
 
     // Case C: Install PostgreSQL trigger to strictly prevent overlapping active leave applications
-    try {
+    if (canRunDdl) try {
       await client.query(`
         CREATE OR REPLACE FUNCTION prevent_duplicate_leave_applications()
         RETURNS TRIGGER AS $$
@@ -227,7 +250,7 @@ export async function autoSyncSchema(): Promise<{ addedTables: string[]; addedCo
     }
 
     // Case D: Install PostgreSQL trigger to protect actual attendance data during roster/shift updates and safely coerce time columns
-    try {
+    if (canRunDdl) try {
       await client.query(`
         -- Ensure attendance_punches punch_time is timestamptz and all time columns are VARCHAR(30)
         ALTER TABLE attendance_punches ALTER COLUMN punch_time TYPE TIMESTAMPTZ USING punch_time::timestamptz;
@@ -326,7 +349,7 @@ export async function autoSyncSchema(): Promise<{ addedTables: string[]; addedCo
     }
 
     // Case E: Relax any legacy NOT NULL constraints on all loan tables (employee_loans, loan_applications, loan_repayment_schedules, etc.)
-    try {
+    if (canRunDdl) try {
       await client.query(`
         DO $$ 
         DECLARE
@@ -397,7 +420,7 @@ export async function autoSyncSchema(): Promise<{ addedTables: string[]; addedCo
     }
 
     // Case F: device_sync_logs TIMESTAMPTZ migration and nullable foreign keys
-    try {
+    if (canRunDdl) try {
       await client.query(`
         DO $$ 
         BEGIN
@@ -439,6 +462,7 @@ export async function autoSyncSchema(): Promise<{ addedTables: string[]; addedCo
 
     // Case G: Allow organizational master standards (departments, designations, grades, positions, etc.) to be shared/global across all companies
     try {
+      if (canRunDdl) {
       await client.query(`
         DO $$ 
         DECLARE
@@ -547,6 +571,7 @@ export async function autoSyncSchema(): Promise<{ addedTables: string[]; addedCo
         END $$;
       `);
       console.log('[Schema Auto-Sync] Enforced nullable company_id for shared master standards and requisition_approvals safety.');
+      }
 
       // Auto-link users and employees by email/userId to ensure company_id and employee_id are populated
       await client.query(`
@@ -645,7 +670,7 @@ export async function autoSyncSchema(): Promise<{ addedTables: string[]; addedCo
     }
 
     // Case K: Relax legacy NOT NULL constraints & convert legacy varchar UUID columns on Leave tables
-    try {
+    if (canRunDdl) try {
       await client.query(`
         DO $$
         DECLARE
@@ -770,7 +795,6 @@ export async function autoSyncSchema(): Promise<{ addedTables: string[]; addedCo
         DO $$
         BEGIN
           IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'payroll_settings' AND column_name = 'exempt_cash_salary_from_income_tax') THEN
-            ALTER TABLE payroll_settings ALTER COLUMN exempt_cash_salary_from_income_tax SET DEFAULT true;
             UPDATE payroll_settings SET exempt_cash_salary_from_income_tax = true WHERE exempt_cash_salary_from_income_tax IS NULL;
           END IF;
 
@@ -795,7 +819,7 @@ export async function autoSyncSchema(): Promise<{ addedTables: string[]; addedCo
     }
 
     // Case M: Ensure unique indexes/constraints on Phase 3B recruitment assessment tables (for existing databases)
-    try {
+    if (canRunDdl) try {
       await client.query(`
         DO $$
         BEGIN

@@ -22,18 +22,18 @@ import { eq, and, desc, asc, inArray, or, sql, gte, lte } from 'drizzle-orm';
 import { NotificationService } from './notificationService.ts';
 import { logAudit } from '../../middleware/audit.ts';
 import {
-  QuizQuestionType,
-  QuizDifficulty,
-  QuizStatus,
-  QuizTargetType,
-  QuestionOption,
-  QuestionBankItem,
-  QuizQuestionItem,
-  QuizItem,
-  QuizAttemptItem,
-  QuizAttemptAnswerItem,
-  EmployeeQuizCard,
-  QuizDashboardStats,
+  type QuizQuestionType,
+  type QuizDifficulty,
+  type QuizStatus,
+  type QuizTargetType,
+  type QuestionOption,
+  type QuestionBankItem,
+  type QuizQuestionItem,
+  type QuizItem,
+  type QuizAttemptItem,
+  type QuizAttemptAnswerItem,
+  type EmployeeQuizCard,
+  type QuizDashboardStats,
 } from '../../types/quiz.ts';
 
 function parseJsonArray(val: any): string[] {

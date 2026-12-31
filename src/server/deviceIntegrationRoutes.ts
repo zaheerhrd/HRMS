@@ -12,7 +12,7 @@ import {
   locations,
   siteConnectors,
 } from '../db/schema.ts';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 import { DeviceSyncService } from './services/deviceSyncService.ts';
 import { ZkTcpClient } from './zkteco/zkTcpClient.ts';
 import { V2011Adapter } from './zkteco/v2011Adapter.ts';

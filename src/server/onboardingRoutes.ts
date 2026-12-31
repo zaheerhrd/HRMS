@@ -36,7 +36,7 @@ import {
   vacancies,
 } from '../db/schema.ts';
 import { logAudit } from '../middleware/audit.ts';
-import { AuthRequest } from '../middleware/auth.ts';
+import { type AuthRequest } from '../middleware/auth.ts';
 
 export const onboardingRouter = Router();
 
